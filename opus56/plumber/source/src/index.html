@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Plumber</title>
+    <!-- FONT LICENCE -->
+    <meta name="description" content="Lay the pipes, turn it on, and watch the house warm up.">
+    <link rel="icon" href="../img/icon.svg">
+    <script>
+        (function () {
+            let theme = null;
+            try {
+                theme = localStorage.getItem('theme');
+            }
+            catch (error) {
+                console.log(`[theme] ${error.message}`);
+            }
+            if ((theme !== 'light') && (theme !== 'dark')) {
+                theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+    <main class="pb-app">
+        <canvas class="pb-scene" aria-label="A house cut open: its rooms, its pipes and all that stands on them"></canvas>
+    </main>
+    <script src="main.js"></script>
+</body>
+</html>

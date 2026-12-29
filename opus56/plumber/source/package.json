@@ -1,0 +1,24 @@
+{
+  "name": "plumber",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A game in one HTML page: lay the pipes of a house, turn on its heating and water, and watch it all work.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node src/tools/page_build.js",
+    "lint": "npx --yes vbarbarosh/rules src/ tests/",
+    "pretest": "npm run build",
+    "test": "node --test \"src/**/*.test.js\" \"tests/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@vbarbarosh/node-helpers": "^3.80.3",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1"
+  }
+}

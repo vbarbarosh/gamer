@@ -1,0 +1,54 @@
+#!/bin/bash
+
+# http://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin
+# http://redsymbol.net/articles/unofficial-bash-strict-mode
+set -o nounset -o errexit -o pipefail
+
+script=`realpath $0`
+scriptdir=`dirname $script`
+scriptname=`basename $script`
+
+RED="\e[31m" GREEN="\e[32m" RESET="\e[0m"
+
+EXIT_MESSAGE="${RED}bin/self-check failed${RESET}"
+
+# http://redsymbol.net/articles/bash-exit-traps/
+trap 'echo -e "$EXIT_MESSAGE"' EXIT
+cd $scriptdir/..
+
+# Each probe runs in its own strict shell; its lines carry its name.
+(
+    set -o nounset -o errexit -o pipefail
+    version=`node --version`
+    if ! printf '%s\n' v22.13.0 $version | sort -V -C; then
+        echo "$version: 22.13.0 or later is needed"
+        exit 1
+    fi
+    echo $version
+) 2>&1 | sed 's/^/[node] /'
+
+(
+    set -o nounset -o errexit -o pipefail
+    file=`node --input-type=module -e 'import chrome_find from "./src/tools/chrome_find.js"; console.log(chrome_find() || "");'`
+    if [ -z "$file" ]; then
+        echo "missing, run bin/configure"
+        exit 1
+    fi
+    echo $file
+) 2>&1 | sed 's/^/[chromium] /'
+
+(
+    set -o nounset -o errexit -o pipefail
+    page=build/index.html
+    if [ ! -s $page ]; then
+        echo "$page: missing, run bin/build"
+        exit 1
+    fi
+    if grep -qE '<(script|link|img)[^>]+(src|href)="[^d]' $page; then
+        echo "$page: asks for another file, and has to work alone"
+        exit 1
+    fi
+    echo "$page: present, one file with everything in it"
+) 2>&1 | sed 's/^/[page] /'
+
+EXIT_MESSAGE="${GREEN}bin/self-check succeeded${RESET}"
