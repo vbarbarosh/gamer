@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1c2a">
+<meta name="color-scheme" content="light dark">
+<title>Snow Rally</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230d1b2c'/%3E%3Cpath d='M4 51L29 10l10 18 5-7 16 30H45L29 32 18 51z' fill='%23f8fafc'/%3E%3Cpath d='M24 51l7-12 9 12z' fill='%23ffbd3e'/%3E%3C/svg%3E">
+<style>@@CSS@@</style>
+</head>
+<body>
+<canvas id="world" aria-label="Snow Rally, three-dimensional view of the road"></canvas>
+<main id="overlay"></main>
+<section id="loading" aria-live="polite">
+    <div><div class="brand">SNOW <em>RALLY</em></div><div class="load-track"></div><p id="load-text">Preparing Pinewater</p></div>
+</section>
+<div id="storage" role="alert" hidden></div>
+<div id="notice" role="status" hidden></div>
+<input type="file" id="import" accept=".txt,.log,text/plain" hidden>
+<noscript>Snow Rally requires JavaScript and WebGL 2.</noscript>
+<!-- Snow Rally @@VERSION@@
+@@LICENCES@@ -->
+<script>@@GAME@@</script>
+</body>
+</html>

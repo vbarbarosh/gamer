@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+
+process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const read=file=>fs.readFileSync(file,'utf8');
+const {version}=JSON.parse(read('package.json'));
+const dev=process.argv.includes('--test');
+const path=fs.existsSync('tools/esbuild')?'tools/esbuild':'node_modules/.bin/esbuild';
+const compile=(entry,options=[])=>execFileSync(path,[entry,'--bundle','--target=es2021','--charset=utf8','--legal-comments=none',
+    '--loader:.svg=base64','--loader:.woff2=dataurl','--loader:.webp=dataurl','--loader:.jpg=dataurl','--loader:.mp3=dataurl',
+    ...options],{maxBuffer:48e6,encoding:'utf8'});
+
+const css=compile('src/ui/style.css',['--minify']);
+const script=compile('src/main.js',['--format=iife',...(dev?[]:['--minify']),'--define:TESTING='+dev,'--define:VERSION='+JSON.stringify(version)]);
+const licences=read('lib/LICENSE')+'\n'+read('lib/FONTS.md');
+const out=read('src/ui/index.html').replaceAll('@@VERSION@@',version)
+    .replace('@@CSS@@',()=>css)
+    .replace('@@GAME@@',()=>script.replace(/<\/script/gi,'<\\/script'))
+    .replace('@@LICENCES@@',()=>licences.replaceAll('--','—'));
+assert.ok(!out.includes('@@CSS@@') && !out.includes('@@GAME@@') && !out.includes('@@VERSION@@'));
+assert.ok(!out.match(/<(script|img|link)\b[^>]+(?:src|href)=["']https?:/i));
+assert.ok(out.includes('three.js authors'));
+const destination=resolve('out',dev?'test.html':'index.html');
+fs.mkdirSync('out',{recursive:true});
+fs.writeFileSync(destination+'.next',out);
+fs.renameSync(destination+'.next',destination);
+assert.equal(read(destination),out);
+console.log('Snow Rally',version,'·',destination,fs.statSync(destination).size,'bytes');

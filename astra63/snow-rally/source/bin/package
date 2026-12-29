@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Package the playable page with everything needed to rebuild it."""
+import json
+import hashlib
+from pathlib import Path
+import sys
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+version = json.loads((root / "package.json").read_text())["version"]
+target = Path(sys.argv[1]) if len(sys.argv)>1 else root / "out" / ("snow-rally-"+version+".zip")
+page = root / "out/index.html"
+assert ("Snow Rally "+version) in page.read_text()
+assert b"__rally" not in page.read_bytes()
+names = {"index.html":page, "README.md":root/"README.md"}
+for file in ["package.json","package-lock.json","build.js","README.md"]:
+    names["source/"+file] = root/file
+for directory in ["bin","src","lib","tests","docs"]:
+    for file in sorted((root/directory).rglob("*")):
+        if file.is_file() and not file.is_symlink() and not file.name.startswith("."):
+            names["source/"+str(file.relative_to(root))] = file
+target.parent.mkdir(parents=True,exist_ok=True)
+temp = target.with_suffix(".pending")
+with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as output:
+    for name,file in names.items():
+        member = zipfile.ZipInfo("snow-rally/"+name,(2026,12,28,0,0,0))
+        member.external_attr = (0o100755 if name.startswith("source/bin/") else 0o100644) << 16
+        member.compress_type = zipfile.ZIP_DEFLATED
+        output.writestr(member,file.read_bytes(),compresslevel=9)
+with zipfile.ZipFile(temp) as archive:
+    assert archive.testzip() is None
+    assert len(archive.namelist()) == len(names)
+    for name,file in names.items():
+        assert archive.read("snow-rally/"+name)==file.read_bytes()
+temp.replace(target)
+print(target,len(names),"files",target.stat().st_size,"bytes",hashlib.sha256(target.read_bytes()).hexdigest())

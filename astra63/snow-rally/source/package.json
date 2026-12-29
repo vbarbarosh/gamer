@@ -1,0 +1,20 @@
+{
+    "name": "snow-rally",
+    "version": "1.0.1",
+    "type": "module",
+    "private": true,
+    "description": "Race five rivals on three alpine snow stages, with a timed solo run and local replays.",
+    "scripts": {
+        "build": "node bin/build",
+        "test": "node --test src/core/*.test.js",
+        "test:browser": "node tests/drive.js",
+        "test:restore": "node tests/restore.js",
+        "test:replay": "node bin/build --test && node tests/drive.js --test",
+        "test:car": "node tests/car-art.js",
+        "test:previous": "node tests/previous.js"
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2",
+        "playwright": "^1.55.0"
+    }
+}
