@@ -22,7 +22,8 @@ function make_bar(app)
     const undo = icon_button('undo', 'Undo (Ctrl+Z)', () => acts.undo(app));
     const redo = icon_button('redo', 'Do it again (Ctrl+Y)', () => acts.redo(app));
     const fit = icon_button('fit', 'Show the whole house (0)', () => acts.whole_house_show(app));
-    const sound = icon_button('sound', 'Sound is on: turn it off', () => acts.mute_toggle(app));
+    const music = icon_button('music', 'Music', () => acts.music_toggle(app));
+    const sounds = icon_button('sound', 'Sounds', () => acts.sounds_toggle(app));
     const theme = icon_button('sun', 'Light theme: turn it dark', () => acts.theme_toggle(app));
     const github = dom('a.pb-icon', {href: REPOSITORY, title: 'The code on GitHub', 'aria-label': 'The code on GitHub', target: '_blank', rel: 'noopener', html: icons.github});
     const jobs = dom('button.pb-jobs', {type: 'button', title: 'Back to the list of jobs', onclick: () => acts.title_show(app)}, dom('span.pb-choice-icon', {html: icons.jobs}), dom('span.pb-choice-text', {text: 'Jobs'}));
@@ -31,7 +32,7 @@ function make_bar(app)
     const element = dom('header.pb-bar', null,
         dom('div.pb-brand', null, dom('span.pb-brand-icon', {html: icons.logo}), dom('span.pb-brand-name', {text: 'Plumber'}), dom('span.pb-brand-version', {text: `v${__VERSION__}`}), jobs),
         run,
-        dom('div.pb-end', null, tools, sound, github, theme));
+        dom('div.pb-end', null, tools, music, sounds, github, theme));
     return {element, refresh};
 
     function refresh() {
@@ -50,7 +51,8 @@ function make_bar(app)
         button_enable(undo, game.past.length > 0, 'Undo (Ctrl+Z)', 'Nothing to undo yet');
         button_enable(redo, game.future.length > 0, 'Do it again (Ctrl+Y)', 'Nothing was undone');
         button_enable(fit, !stage.is_fitted, 'Show the whole house (0)', 'The whole house is in view');
-        icon_set(sound, game.keep.is_muted ? 'mute' : 'sound', game.keep.is_muted ? 'Sound is off: turn it on' : 'Sound is on: turn it off');
+        icon_set(music, game.keep.is_music_off ? 'no_music' : 'music', game.keep.is_music_off ? 'Music is off: turn it on (M)' : 'Music is on: turn it off (M)');
+        icon_set(sounds, game.keep.is_muted ? 'mute' : 'sound', game.keep.is_muted ? 'Sounds are off: turn them on (S)' : 'Sounds are on: turn them off (S)');
         icon_set(theme, game.is_dark ? 'moon' : 'sun', game.is_dark ? 'Dark theme: turn it light' : 'Light theme: turn it dark');
     }
 }

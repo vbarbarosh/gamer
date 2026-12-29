@@ -832,7 +832,7 @@ svg {
     right: var(--pb-right);
     z-index: 2;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
     height: 38px;
     pointer-events: none;
@@ -1386,7 +1386,53 @@ svg {
     }
 }
 
-@media (max-width: 380px) {
+/* A narrow phone, or one that lies on its side: the bar gets by without the
+   word, and its icons move closer. */
+@media (max-width: 460px), (max-width: 860px) and (orientation: landscape) {
+    .pb-jobs {
+        padding: 0 8px;
+    }
+
+    .pb-jobs .pb-choice-text {
+        display: none;
+    }
+
+    .pb-end,
+    .pb-tools {
+        flex: 0 1 auto;
+        gap: 0;
+        min-width: 0;
+    }
+
+    .pb-end .pb-icon {
+        flex: 0 1 36px;
+        min-width: 28px;
+    }
+}
+
+@media (max-width: 860px) and (orientation: landscape) {
+    .pb-bar {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 720px) and (orientation: landscape) {
+    .pb-brand-icon {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) and (orientation: landscape) {
+    .pb-end > a {
+        display: none;
+    }
+}
+
+@media (max-width: 380px), (max-width: 860px) and (orientation: landscape) {
+    .pb-run {
+        gap: 4px;
+    }
+
     .pb-power {
         gap: 6px;
         width: 96px;
@@ -1395,10 +1441,6 @@ svg {
 
     .pb-choice {
         padding: 0 5px;
-    }
-
-    .pb-jobs .pb-choice-text {
-        display: none;
     }
 }
 

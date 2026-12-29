@@ -29,7 +29,7 @@ function make_app(root)
 {
     const keep = keep_load();
     const out = {
-        root, game: make_game(keep), stage: make_stage(root.querySelector('.pb-scene')), sound: make_sound(keep.is_muted),
+        root, game: make_game(keep), stage: make_stage(root.querySelector('.pb-scene')), sound: make_sound(keep),
         panels: {}, hand: null,
         is_won: false, stars: null, billed_plan: null, is_card_over_house: false, is_layout_late: false,
         is_stale: true, refresh_in: 0, now: performance.now(), show_time: 0,
@@ -42,7 +42,7 @@ function make_app(root)
     root.append(...Object.values(out.panels).map(v => v.element));
     hand_listen(out);
     keys_listen(out);
-    for (const name of ['pointerdown', 'keydown']) {
+    for (const name of ['pointerdown', 'pointerup', 'click', 'keydown']) {
         window.addEventListener(name, () => out.sound.wake());
     }
     document.addEventListener('visibilitychange', () => out.sound.rest_set(document.hidden));
@@ -124,7 +124,7 @@ function app_frame(app, now)
         app.panels.title.draw(seconds);
         show_step(app, seconds);
     }
-    app.sound.step(game);
+    app.sound.step(game, stage, seconds);
     app.refresh_in -= seconds;
     if (app.is_stale || (app.refresh_in <= 0)) {
         app_refresh(app);

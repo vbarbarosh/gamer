@@ -1,6 +1,10 @@
 import acts from './acts.js';
 
 const VIEWS = ['water', 'heat', 'pressure', 'flow'];
+const EVERYWHERE = {
+    m: acts.music_toggle,
+    s: acts.sounds_toggle,
+};
 const PLAIN = {
     ' ': acts.power_toggle,
     '1': v => acts.pipe_take(v, 0),
@@ -20,8 +24,13 @@ const PLAIN = {
 function keys_listen(app)
 {
     window.addEventListener('keydown', function (event) {
-        const key = event.key.toLowerCase();
+        const key = key_name(event);
         const is_control = event.target.closest && event.target.closest('button, input, a, summary');
+        const is_plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+        if (EVERYWHERE[key] && is_plain && !event.repeat) {
+            EVERYWHERE[key](app);
+            return;
+        }
         if (app.game.screen !== 'job') {
             if ((key === 'enter') && !is_control) {
                 app.panels.title.play();
@@ -34,12 +43,18 @@ function keys_listen(app)
             act(app);
             return;
         }
-        if (event.ctrlKey || event.metaKey || event.altKey || !PLAIN[key] || (is_control && ((key === ' ') || (key === 'enter') || (event.target.type === 'range')))) {
+        if (!is_plain || !PLAIN[key] || (is_control && ((key === ' ') || (key === 'enter') || (event.target.type === 'range')))) {
             return;
         }
         event.preventDefault();
         PLAIN[key](app);
     });
+}
+
+// Where the letters are not Latin ones, a key goes by its place.
+function key_name({key, code})
+{
+    return (/^[^\0-\x7f]$/.test(key) ? code.replace(/^Key/, '') : key).toLowerCase();
 }
 
 // The way on from a job that is done.

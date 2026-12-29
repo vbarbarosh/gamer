@@ -11,6 +11,8 @@ const icons = {
     redo: stroked('<path d="m16 5 4 4-4 4"/><path d="M20 9H10a6 6 0 0 0 0 12h4"/>'),
     sound: stroked('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>'),
     mute: stroked('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/>'),
+    music: stroked('<path d="M9.5 17.5V6l9.5-2v11.5"/><circle cx="7" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
+    no_music: stroked('<path d="M10 17.5V4.5l4 2.5"/><circle cx="7.5" cy="17.5" r="2.5"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/>'),
     power: stroked('<path d="M12 3v8"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/>'),
     jobs: stroked('<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>'),
     remove: stroked('<path d="M5 7h14"/><path d="M9.5 7V4.5h5V7"/><path d="m7 7 .8 12.5h8.4L17 7"/><path d="M10.5 11v5"/><path d="M13.5 11v5"/>'),

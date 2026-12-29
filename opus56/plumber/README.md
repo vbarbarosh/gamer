@@ -24,6 +24,7 @@ needs no network. The line under the house says what is still missing.
 | Water, heat, pressure, flow | The buttons at the top | V |
 | Undo, redo | The arrows at the top | Ctrl+Z, Ctrl+Y |
 | Zoom, move the picture | Wheel or two fingers, middle button | 0 for all of it |
+| Music on and off, sounds on and off | The note and the loudspeaker at the top | M, S |
 
 ## The game
 
@@ -36,11 +37,15 @@ needs no network. The line under the house says what is still missing.
   hot water rises, and rooms lose their warmth to the winter outside.
 * What is built wrong goes wrong: open ends pour, air keeps radiators cold,
   boilers overheat, hoses burst and the cellar floods.
+* The house is heard: pipes gurgle as they fill, boilers roar, leaks splash.
+  The music is played on pipes too. It is thin while you build, gets its beat
+  and its song as the rooms warm up, and goes dull when water pours out.
 * The pipes and the stars stay in the browser.
 
 ## Documentation
 
-How the water is worked out, where things are and how to add a job:
+How the water and the music are worked out, where things are and how to add
+a job:
 **[source/docs/how-it-works.md](source/docs/how-it-works.md)**
 
 To change the game, with Node.js 22.13 or later:

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import ear from './helpers/ear.js';
 import hand from './helpers/hand.js';
 import page_open from './helpers/page_open.js';
 import { after, describe, test } from 'node:test';
@@ -8,7 +9,7 @@ const TEST_SPEED = 30;
 
 after(page_open.close_all);
 
-describe('Plumber in a browser', {concurrency: 4, timeout: PATIENCE*2}, function () {
+describe('Plumber in a browser', {concurrency: 4, timeout: PATIENCE*8}, function () {
     test('the first job is done by hand: a radiator, two pipes, the switch', async function () {
         const page = await page_open();
         await page.click('.pb-play');
@@ -115,7 +116,7 @@ describe('Plumber in a browser', {concurrency: 4, timeout: PATIENCE*2}, function
         assert.deepEqual(page.errors, []);
     });
 
-    test('views, speeds, theme and sound answer to buttons and keys', async function () {
+    test('views and theme answer to buttons and keys', async function () {
         const page = await job_open(page_open(), 'Upstairs too');
         for (const [name, uid] of [['Heat', 'heat'], ['Pressure', 'pressure'], ['Flow', 'flow'], ['Water', 'water']]) {
             await page.click(`.pb-views [aria-label="${name}"]`);
@@ -124,11 +125,44 @@ describe('Plumber in a browser', {concurrency: 4, timeout: PATIENCE*2}, function
         await page.mouse.click(5, 700);
         await page.keyboard.press('v');
         assert.equal(await page.evaluate(() => window.plumber.game.view), 'heat');
+        await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', {key: 'м', code: 'KeyV'})));
+        assert.equal(await page.evaluate(() => window.plumber.game.view), 'pressure');
         await page.click('[data-icon="sun"]');
-        await page.click('[data-icon="sound"]');
         await page.reload();
         assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+        assert.deepEqual(page.errors, []);
+    });
+
+    test('the game is heard from the first click on; music and sounds have a switch each, and stay as they were left', async function () {
+        const page = await page_open({is_heard: true});
+        assert.equal(await page.evaluate(() => Boolean(window.ear)), false);
+        await page.click('.pb-play');
+        await ear.heard_wait(page);
+        await page.keyboard.press('s');
         await page.waitForSelector('[data-icon="mute"]', {timeout: 5000});
+        await ear.heard_wait(page);
+        await page.click('[data-icon="music"]');
+        await page.waitForSelector('[data-icon="no_music"]', {timeout: 5000});
+        await ear.silence_wait(page);
+        await page.click('[data-icon="mute"]');
+        await ear.heard_wait(page, 0.002);
+        await page.reload();
+        await page.waitForSelector('[data-icon="no_music"]', {timeout: 5000});
+        await page.waitForSelector('[data-icon="sound"]', {timeout: 5000});
+        await page.keyboard.press('m');
+        await page.waitForSelector('[data-icon="music"]', {timeout: 5000});
+        await ear.heard_wait(page);
+        assert.deepEqual(page.errors, []);
+    });
+
+    test('a page nobody looks at is silent, and is heard again when it is back', async function () {
+        const page = await job_open(page_open({is_heard: true}), 'One warm room');
+        await ear.heard_wait(page);
+        await page_hide(page, true);
+        await page.waitForFunction(() => window.ear.context.state === 'suspended', null, {timeout: 5000});
+        await page_hide(page, false);
+        await page.waitForFunction(() => window.ear.context.state === 'running', null, {timeout: 5000});
+        await ear.heard_wait(page);
         assert.deepEqual(page.errors, []);
     });
 
@@ -187,14 +221,15 @@ describe('Plumber in a browser', {concurrency: 4, timeout: PATIENCE*2}, function
         assert.deepEqual(page.errors, []);
     });
 
-    for (const size of [[1920, 1080], [1536, 730], [1024, 768], [844, 390], [390, 844]]) {
+    for (const size of [[1920, 1080], [1536, 730], [1024, 768], [844, 390], [667, 375], [390, 844], [360, 740]]) {
         test(`${size.join(' by ')}: nothing sticks out of the window or lies on something else`, async function () {
             const page = await job_open(page_open({size}), 'The whole house');
-            const boxes = await boxes_of(page, ['.pb-bar', '.pb-shelf', '.pb-job', '.pb-hint-line', '.pb-power', '.pb-end']);
+            await page.waitForFunction(() => !document.getAnimations().some(v => v instanceof CSSTransition), null, {timeout: 5000});
+            const boxes = await boxes_of(page, ['.pb-bar', '.pb-shelf', '.pb-job', '.pb-hint-line', '.pb-jobs', '.pb-power', '.pb-end']);
             for (const [name, box] of Object.entries(boxes)) {
                 assert.ok((box.x0 >= 0) && (box.y0 >= 0) && (box.x1 <= size[0] + 0.5) && (box.y1 <= size[1] + 0.5), `${name} ${JSON.stringify(box)}`);
             }
-            for (const [a, b] of [['.pb-shelf', '.pb-job'], ['.pb-shelf', '.pb-hint-line'], ['.pb-job', '.pb-hint-line'], ['.pb-bar', '.pb-job'], ['.pb-power', '.pb-end']]) {
+            for (const [a, b] of [['.pb-shelf', '.pb-job'], ['.pb-shelf', '.pb-hint-line'], ['.pb-job', '.pb-hint-line'], ['.pb-bar', '.pb-job'], ['.pb-jobs', '.pb-power'], ['.pb-jobs', '.pb-end'], ['.pb-power', '.pb-end']]) {
                 assert.ok(!is_over(boxes[a], boxes[b]), `${a} lies on ${b}`);
             }
             assert.deepEqual(page.errors, []);
@@ -209,6 +244,15 @@ async function job_open(opening, title)
     await page.waitForFunction(() => window.plumber.game.screen === 'job');
     await page.waitForTimeout(400);
     return page;
+}
+
+// The page hears that its tab was left, or come back to.
+function page_hide(page, is_hidden)
+{
+    return page.evaluate(function (v) {
+        Object.defineProperty(document, 'hidden', {configurable: true, value: v});
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, is_hidden);
 }
 
 function hint_wait(page, words)

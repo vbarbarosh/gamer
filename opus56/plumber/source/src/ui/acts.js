@@ -1,4 +1,5 @@
 import camera_fit from '../art/scene/camera_fit.js';
+import clamp from '@vbarbarosh/node-helpers/src/clamp';
 import draft_make from '../game/draft_make.js';
 import game_job_open from '../game/game_job_open.js';
 import game_plan_set from '../game/game_plan_set.js';
@@ -10,6 +11,7 @@ import jobs from '../jobs/jobs.js';
 import keep_save from '../game/keep_save.js';
 import make_part from '../game/make_part.js';
 import node_edges from '../helpers/node_edges.js';
+import part_body from '../plan/part_body.js';
 import part_change from '../game/part_change.js';
 import part_hold from '../game/part_hold.js';
 import part_place from '../game/part_place.js';
@@ -23,6 +25,7 @@ import theme_set from './theme_set.js';
 import thing_remove from '../game/thing_remove.js';
 
 const SHOW_JOB = 'upstairs';
+const HEAVY_CELLS = 20;
 
 // All that can be done on the page, by a button, a key or the hand alike.
 const acts = {
@@ -30,7 +33,7 @@ const acts = {
     pipe_take, part_take, remove_take, hand_free,
     thing_pick, thing_click, thing_take_away, part_set, part_resize, part_flip, part_put, pipe_resize, pipe_lay,
     job_open, job_next, job_done, job_restart, example_toggle, title_show, win_close,
-    mute_toggle, theme_toggle, whole_house_show,
+    music_toggle, sounds_toggle, theme_toggle, whole_house_show,
 };
 
 function power_toggle(app)
@@ -58,12 +61,14 @@ function house_uncover(app)
 function speed_set(app, speed)
 {
     app.game.speed = speed;
+    app.sound.play('click');
     app.refresh();
 }
 
 function view_set(app, view)
 {
     app.game.view = view;
+    app.sound.play('click');
     app.refresh();
 }
 
@@ -91,6 +96,7 @@ function pipe_take(app, size)
     if (game.draft) {
         game.draft = draft_make(game, game.draft.start, game.draft.goal, game.draft.axis);
     }
+    app.sound.play('click');
     house_uncover(app);
     app.refresh();
 }
@@ -102,6 +108,7 @@ function part_take(app, kind)
     game.held = null;
     game.picked = null;
     game.tool = {...game.tool, kind: 'part', part: make_part(kind)};
+    app.sound.play('take', {weight: part_weight(game.tool.part)});
     house_uncover(app);
     app.refresh();
 }
@@ -113,6 +120,7 @@ function remove_take(app)
     game.held = null;
     game.picked = null;
     game.tool = {...game.tool, kind: (game.tool.kind === 'remove') ? 'pipe' : 'remove', part: null};
+    app.sound.play('click');
     house_uncover(app);
     app.refresh();
 }
@@ -155,16 +163,16 @@ function thing_click(app, thing)
     const state = sim.state_by_uid[thing.uid];
     if (part.kind === 'ball_valve') {
         part_change(game, part.uid, {set: {is_open: !part.set.is_open}});
-        app.sound.play('lever');
+        app.sound.play('lever', {x: part.x});
     }
     else if (thing.is_fixture && sim.is_on) {
         state.is_open = !state.is_open;
         state.is_by_hand = state.is_open;
-        app.sound.play('lever');
+        app.sound.play('lever', {x: part.x});
     }
     else if ((state.air > 0) && sim.is_on) {
         state.is_bleeding = true;
-        app.sound.play('hiss');
+        app.sound.play('key', {x: part.x});
     }
     app.refresh();
 }
@@ -181,7 +189,7 @@ function thing_take_away(app, thing)
     game.picked = null;
     game.hover = null;
     game_plan_set(game, plan);
-    app.sound.play('remove');
+    app.sound.play('remove', {x: app.hand.cell.x});
     app.refresh();
 }
 
@@ -239,11 +247,20 @@ function part_put(app)
         app.sound.play('no');
         return false;
     }
+    const part = game.plan.parts.find(v => v.uid === uid);
     game.tool = {...game.tool, kind: 'pipe', part: null};
     game.picked = {kind: 'part', uid};
-    app.sound.play('place');
+    app.sound.play('place', {x: part.x, weight: part_weight(part)});
     app.refresh();
     return true;
+}
+
+// How heavy a part is to the ear, 0 to 1: a boiler sets the floor shaking,
+// a valve does not.
+function part_weight(part)
+{
+    const {w, h} = part_body(part);
+    return clamp(0.08, 1, w*h/HEAVY_CELLS);
 }
 
 function pipe_resize(app, thing, size)
@@ -274,7 +291,7 @@ function pipe_lay(app)
     const was_there = Object.keys(node_edges(game.plan, draft.goal.x, draft.goal.y)).length > 0;
     const is_port = [...game.plan.parts, ...game.fixtures].some(v => part_ports(v).some(vv => (vv.x === draft.goal.x) && (vv.y === draft.goal.y)));
     game_plan_set(game, draft.plan);
-    app.sound.play('pipe');
+    app.sound.play('pipe', {x: (draft.start.x + draft.goal.x)/2, cells: draft.route.length - 1, size: draft.size});
     app.refresh();
     return (was_there || is_port) ? null : draft.goal;
 }
@@ -316,7 +333,7 @@ function job_done(app)
         };
         keep_save(game.keep);
     }
-    app.sound.play('done');
+    app.sound.play('done', {stars: Object.values(stars).filter(Boolean).length});
     app.refresh();
 }
 
@@ -352,7 +369,7 @@ function example_toggle(app)
     game.tool = {...game.tool, kind: 'pipe', part: null};
     app.is_won = false;
     game_sim_refresh(game);
-    app.sound.play('pipe');
+    app.sound.play('place', {weight: 0.3});
     house_uncover(app);
     app.refresh();
 }
@@ -377,11 +394,22 @@ function win_close(app)
     app.refresh();
 }
 
-function mute_toggle(app)
+function music_toggle(app)
+{
+    const {keep} = app.game;
+    keep.is_music_off = !keep.is_music_off;
+    app.sound.music_set(!keep.is_music_off);
+    app.sound.play('click');
+    keep_save(keep);
+    app.refresh();
+}
+
+function sounds_toggle(app)
 {
     const {keep} = app.game;
     keep.is_muted = !keep.is_muted;
-    app.sound.mute_set(keep.is_muted);
+    app.sound.sounds_set(!keep.is_muted);
+    app.sound.play('click');
     keep_save(keep);
     app.refresh();
 }

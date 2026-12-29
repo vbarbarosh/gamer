@@ -12,7 +12,7 @@
 | `game/` | One game being played: the job, the plan and its history, the hand |
 | `art/` | Everything drawn on the canvas |
 | `ui/` | The panels round the picture, the mouse, the touch, the keys |
-| `sound/` | The sounds, made on the spot |
+| `sound/` | The music and the sounds, made on the spot |
 
 A plan is data: a list of parts, the size of the pipe in each cell of the
 grid, and the crossings where two pipes do not join. A cell is 25 cm. Undo
@@ -42,6 +42,27 @@ Pressures and flows are those of real houses. But rooms hold less heat than
 real ones, hot water takes up more room, and time runs 2.5 times faster: so a
 house warms in a minute and not in an evening, and a mistake shows soon. All
 such numbers are in `sim/physics.js`.
+
+## The sound
+
+There are no sound files. `sound/waves/` works each sound out from how such a
+thing rings: a struck copper pipe has overtones that are no whole multiples
+of its pitch, water is many small bubbles whose tone climbs, a fire is a low
+noise that flickers. One of them is made in each frame after the page opens,
+and the browser lets them be heard from the first click on.
+
+* **The music.** `music/tune.js` is the tune: 32 bars, written as the names of
+  notes. `music_step.js` plays it beat by beat: copper pipes have the song,
+  plastic ones the bass, organ pipes the chords. `music_mood.js` tells how the
+  house does, and `music_layers.js` how much of the band plays then.
+* **The work.** `effects.js` lists the strokes that make up each sound. What
+  rings is tuned to the tune, a longer or thicker pipe sounds lower, and a
+  heavier part comes down harder.
+* **The house.** `house/house_levels.js` tells how loud every fire, pump, tap
+  and leak is now, and `house/house_news.js` what has just happened. Each is
+  heard from its side of the picture.
+
+`mixer/` brings all of it together. Music and sounds each have a switch.
 
 ## A new job
 

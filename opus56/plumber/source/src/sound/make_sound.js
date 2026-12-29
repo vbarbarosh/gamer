@@ -1,213 +1,178 @@
-const VOLUME = 1;
-const NOISE_SECONDS = 2;
-const NOTES = {c4: 261.6, e4: 329.6, g4: 392, c5: 523.3, e5: 659.3, g5: 784, c6: 1046.5};
+import clamp from '@vbarbarosh/node-helpers/src/clamp';
+import effects from './effects.js';
+import house_levels from './house/house_levels.js';
+import house_news from './house/house_news.js';
+import house_voices from './house/house_voices.js';
+import ignore from '@vbarbarosh/node-helpers/src/ignore';
+import make_dial from './mixer/make_dial.js';
+import make_mixer from './mixer/make_mixer.js';
+import make_voice from './house/make_voice.js';
+import music_mood from './music/music_mood.js';
+import music_step from './music/music_step.js';
+import stroke_play from './mixer/stroke_play.js';
+import waves from './waves/waves.js';
 
-// All the sounds of the game, made on the spot: the clinks and clicks of
+const SWITCH_SECONDS = 0.08;
+const MUFFLER_SECONDS = 0.4;
+const DONE_SECONDS = 3.3;
+const WIDEST = 0.7;
+const OPEN_HERTZ = 5200;
+const COLD_HERTZ = 3600;
+const WARM_HERTZ = 12000;
+const WALL_HERTZ = 480;
+
+// All that is heard in the game, made on the spot: the music, the strokes of
 // the work, and the hum, the hiss and the splash of a running house. A
-// browser lets a page sound only after the first click: `wake` is for that.
-function make_sound(is_muted)
+// browser lets a page sound only after the first click or key: `wake` is for
+// that, and brings it back when the browser has put it to sleep. The waves
+// are made one a frame, from the first frame on, so that nobody waits.
+function make_sound({is_muted, is_music_off})
 {
-    const state = {ctx: null, master: null, noise: null, voices: {}, is_muted};
+    const state = {
+        ctx: null, mixer: null, muffler_turn: null, data_by_wave: {}, voice_by_name: {}, seen: {},
+        music: {beat: 0, next: 0, layers: null},
+        is_muted, is_music_off, is_resting: false,
+        stage: null,
+    };
     return {
         wake: () => sound_wake(state),
-        mute_set: v => sound_mute(state, v),
-        rest_set: v => sound_rest(state, v),
-        play: v => sound_play(state, v),
-        step: v => sound_step(state, v),
+        sounds_set: v => switch_set(state, {is_muted: !v}),
+        music_set: v => switch_set(state, {is_music_off: !v}),
+        rest_set: v => switch_set(state, {is_resting: v}),
+        play: (name, about) => sound_play(state, name, about),
+        step: (game, stage, seconds) => sound_step(state, game, stage, seconds),
     };
 }
 
 function sound_wake(state)
 {
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (state.ctx || !Context) {
+    if (!window.AudioContext) {
         return;
     }
-    const ctx = new Context();
-    const noise = ctx.createBuffer(1, ctx.sampleRate*NOISE_SECONDS, ctx.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0, end = samples.length; i < end; ++i) {
-        samples[i] = Math.random()*2 - 1;
-    }
-    const master = ctx.createGain();
-    master.gain.value = state.is_muted ? 0 : VOLUME;
-    master.connect(ctx.destination);
-    Object.assign(state, {ctx, noise, master});
-    state.voices = {
-        water: noise_voice(state, 'bandpass', 1100, 0.7),
-        leak: noise_voice(state, 'highpass', 2600, 0.5),
-        fire: noise_voice(state, 'lowpass', 170, 0.8),
-        pump: hum_voice(state, 58),
-    };
+    state.ctx = state.ctx || new window.AudioContext();
+    mixer_start(state);
+    context_steer(state);
 }
 
-function sound_mute(state, is_muted)
+function wave_missing(state)
 {
-    state.is_muted = is_muted;
-    if (state.ctx) {
-        state.master.gain.setTargetAtTime(is_muted ? 0 : VOLUME, state.ctx.currentTime, 0.04);
+    return Object.keys(waves).find(v => !state.data_by_wave[v]);
+}
+
+function mixer_start(state)
+{
+    if (state.mixer || !state.ctx || wave_missing(state)) {
+        return;
     }
+    state.mixer = make_mixer(state.ctx, state.data_by_wave);
+    state.muffler_turn = make_dial(state.mixer.muffler.frequency);
+    for (const [name, voice] of Object.entries(house_voices)) {
+        state.voice_by_name[name] = make_voice(state.mixer, voice);
+    }
+    state.mixer.music.gain.value = state.is_music_off ? 0 : 1;
+    state.mixer.sounds.gain.value = state.is_muted ? 0 : 1;
+}
+
+function switch_set(state, change)
+{
+    Object.assign(state, change);
+    if (state.mixer) {
+        const {ctx, music, sounds} = state.mixer;
+        music.gain.setTargetAtTime(state.is_music_off ? 0 : 1, ctx.currentTime, SWITCH_SECONDS);
+        sounds.gain.setTargetAtTime(state.is_muted ? 0 : 1, ctx.currentTime, SWITCH_SECONDS);
+    }
+    context_steer(state);
 }
 
 // A page nobody looks at stands still, and has to be silent too.
-function sound_rest(state, is_resting)
+function context_steer(state)
 {
-    if (state.ctx) {
-        state.ctx[is_resting ? 'suspend' : 'resume']();
-    }
-}
-
-function noise_voice(state, type, frequency, q)
-{
-    const {ctx, noise, master} = state;
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    source.buffer = noise;
-    source.loop = true;
-    Object.assign(filter, {type});
-    filter.frequency.value = frequency;
-    filter.Q.value = q;
-    gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(master);
-    source.start();
-    return gain;
-}
-
-function hum_voice(state, frequency)
-{
-    const {ctx, master} = state;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    gain.connect(master);
-    for (const [k, share] of [[1, 1], [2, 0.5], [3, 0.12]]) {
-        const tone = ctx.createOscillator();
-        const part = ctx.createGain();
-        tone.frequency.value = frequency*k;
-        part.gain.value = share;
-        tone.connect(part).connect(gain);
-        tone.start();
-    }
-    return gain;
-}
-
-// The running house: as loud as its water runs, its fire burns.
-function sound_step(state, game)
-{
-    if (!state.ctx) {
+    const {ctx, is_resting} = state;
+    if (!ctx) {
         return;
     }
-    const {sim} = game;
-    const is_heard = sim.is_on && (game.screen === 'job');
-    let tap = 0;
-    let leak = 0;
-    let fire = 0;
-    let pump = 0;
-
-    for (const outlet of is_heard ? sim.net.outlets : []) {
-        if (outlet.kind === 'fixture') {
-            tap += outlet.flow;
-        }
-        else {
-            leak += outlet.flow;
-        }
+    if (is_resting) {
+        ctx.suspend().catch(ignore);
     }
-    for (const run of is_heard ? sim.net.runs : []) {
-        const power = run.part ? sim.state_by_uid[run.part.uid].power : 0;
-        fire += ((run.kind === 'boiler') || (run.kind === 'wood_boiler') || (run.kind === 'water_heater')) ? power : 0;
-        pump += ((run.kind === 'pump') && (Math.abs(run.flow) > 0.001)) ? 1 : 0;
-    }
-    const levels = {water: Math.min(0.14, tap*0.5), leak: Math.min(0.24, leak*0.75), fire: Math.min(0.26, fire*0.018), pump: Math.min(0.03, pump*0.021)};
-    for (const [name, voice] of Object.entries(state.voices)) {
-        voice.gain.setTargetAtTime(levels[name], state.ctx.currentTime, 0.12);
+    else if (ctx.state !== 'running') {
+        ctx.resume().catch(ignore);
     }
 }
 
-function sound_play(state, name)
+function sound_step(state, game, stage, seconds)
 {
-    if (!state.ctx || state.is_muted) {
+    const news = house_news(state.seen, game);
+    const missing = wave_missing(state);
+    state.stage = stage;
+    if (missing) {
+        state.data_by_wave[missing] = waves[missing].make();
+    }
+    mixer_start(state);
+    if (!state.mixer) {
         return;
     }
-    switch (name) {
-    case 'click':
-        tone_play(state, {from: 1500, to: 1100, type: 'triangle', seconds: 0.04, level: 0.1});
-        break;
-    case 'lever':
-        tone_play(state, {from: 900, to: 500, type: 'square', seconds: 0.03, level: 0.09});
-        tone_play(state, {from: 1300, to: 700, type: 'square', seconds: 0.03, level: 0.09, wait: 0.07});
-        break;
-    case 'pipe':
-        clink_play(state, 1320, 0.09, 0);
-        break;
-    case 'place':
-        tone_play(state, {from: 190, to: 90, type: 'sine', seconds: 0.14, level: 0.3});
-        clink_play(state, 980, 0.05, 0.02);
-        break;
-    case 'remove':
-        tone_play(state, {from: 620, to: 240, type: 'triangle', seconds: 0.12, level: 0.14});
-        break;
-    case 'no':
-        tone_play(state, {from: 196, to: 190, type: 'triangle', seconds: 0.1, level: 0.2});
-        tone_play(state, {from: 156, to: 150, type: 'triangle', seconds: 0.14, level: 0.2, wait: 0.1});
-        break;
-    case 'hiss':
-        noise_play(state, {frequency: 3800, seconds: 1.3, level: 0.2});
-        break;
-    case 'turn_on':
-        noise_play(state, {frequency: 900, seconds: 0.9, level: 0.13});
-        [NOTES.c4, NOTES.e4, NOTES.g4].map((v, i) => tone_play(state, {from: v, to: v, type: 'triangle', seconds: 0.45, level: 0.13, wait: i*0.09}));
-        break;
-    case 'turn_off':
-        [NOTES.g4, NOTES.e4, NOTES.c4].map((v, i) => tone_play(state, {from: v, to: v, type: 'triangle', seconds: 0.3, level: 0.12, wait: i*0.08}));
-        break;
-    case 'done':
-        [NOTES.c5, NOTES.e5, NOTES.g5, NOTES.c6].map((v, i) => tone_play(state, {from: v, to: v, type: 'triangle', seconds: 0.8, level: 0.19, wait: i*0.13}));
-        clink_play(state, 2093, 0.05, 0.52);
-        break;
-    default:
-        throw new Error(`No such sound: ${name}`);
+    if (game.screen === 'job') {
+        for (const item of news) {
+            sound_play(state, item.name, item);
+        }
+    }
+    voices_step(state, ((game.screen === 'job') && !state.is_muted) ? house_levels(game) : {});
+    if (!state.is_music_off) {
+        const mood = music_mood(game);
+        muffler_step(state, mood);
+        music_step(state.music, state.mixer, mood, seconds);
     }
 }
 
-function tone_play(state, {from, to, type, seconds, level, wait})
+function voices_step(state, levels)
 {
-    const {ctx, master} = state;
-    const start = ctx.currentTime + (wait || 0);
-    const tone = ctx.createOscillator();
-    const gain = ctx.createGain();
-    tone.type = type;
-    tone.frequency.setValueAtTime(from, start);
-    tone.frequency.exponentialRampToValueAtTime(to, start + seconds);
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(level, start + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
-    tone.connect(gain).connect(master);
-    tone.start(start);
-    tone.stop(start + seconds + 0.02);
-}
-
-// Two pieces of metal that touch: tones that belong to no chord.
-function clink_play(state, frequency, level, wait)
-{
-    for (const [k, seconds] of [[1, 0.28], [1.64, 0.2], [2.51, 0.12]]) {
-        tone_play(state, {from: frequency*k, to: frequency*k*0.995, type: 'sine', seconds, level, wait});
+    for (const [name, voice_set] of Object.entries(state.voice_by_name)) {
+        const {level = 0, pitch = 1, x} = levels[name] || {};
+        voice_set(level, pitch, side_from_x(state.stage, x));
     }
 }
 
-function noise_play(state, {frequency, seconds, level})
+// The music opens up as the house warms, and goes behind a wall while
+// something is wrong.
+function muffler_step(state, {is_on, warmth, is_wrong})
 {
-    const {ctx, noise, master} = state;
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    source.buffer = noise;
-    filter.type = 'bandpass';
-    filter.frequency.value = frequency;
-    gain.gain.setValueAtTime(level, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
-    source.connect(filter).connect(gain).connect(master);
-    source.start();
-    source.stop(ctx.currentTime + seconds);
+    const on_hertz = is_wrong ? WALL_HERTZ : COLD_HERTZ*(WARM_HERTZ/COLD_HERTZ)**warmth;
+    state.muffler_turn(is_on ? on_hertz : OPEN_HERTZ, state.mixer.ctx.currentTime, MUFFLER_SECONDS);
+}
+
+// What happens at `x` in the house is heard from its side of the picture.
+function side_from_x(stage, x)
+{
+    if ((x === undefined) || !stage) {
+        return 0;
+    }
+    return clamp(-1, 1, (x - stage.camera.x)*stage.camera.scale/(stage.w/2))*WIDEST;
+}
+
+function sound_play(state, name, about = {})
+{
+    if (!state.mixer || state.is_muted) {
+        return;
+    }
+    const {mixer} = state;
+    const {currentTime} = mixer.ctx;
+    const side = side_from_x(state.stage, about.x);
+    for (const item of effects[name](about)) {
+        stroke_play(mixer, mixer.sounds, {side, ...item, at: currentTime + item.at});
+    }
+    if (name === 'done') {
+        tune_pause(state, DONE_SECONDS);
+    }
+}
+
+// The tune makes way for the sound of a job done, and begins anew after it.
+function tune_pause(state, seconds)
+{
+    const {ctx, tune} = state.mixer;
+    const again = ctx.currentTime + seconds;
+    tune.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+    tune.gain.setTargetAtTime(1, again - 0.05, 0.01);
+    Object.assign(state.music, {beat: 0, next: again});
 }
 
 export default make_sound;
