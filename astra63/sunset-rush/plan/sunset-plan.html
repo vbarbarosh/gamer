@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Rush Classic · План работ</title>
+<style>
+* {box-sizing:border-box}
+:root {font:16px/1.5 Inter,Arial,sans-serif;color:#16263e;background:#f5f8fc}
+body {margin:0}
+header {background:white;border-bottom:1px solid #dae4ef}
+header > div {max-width:1290px;margin:auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav {padding:4px;background:#eaf0f6;border-radius:11px;display:flex;align-items:center}
+button,select {font:inherit;cursor:pointer;border:0;background:transparent;color:#425a76;font-size:15px;font-weight:600;border-radius:8px;transition:background .18s,color .18s}
+button {display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:8px 18px}
+button:hover,select:hover {background:#e1ebf7}
+button[aria-pressed=true] {background:#1b3350;color:white;box-shadow:0 2px 4px #17294522}
+button svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+button:focus-visible,select:focus-visible {outline:3px solid #3c80d0;outline-offset:2px}
+label {display:flex;align-items:center;gap:12px;font-size:14px;color:#536580}
+select {background:#f5f8fc;padding:8px 11px;border:1px solid #d1dce9;color:#16263e}
+main {margin:auto;max-width:1290px}
+#graphic {overflow:auto;overscroll-behavior-x:contain}
+#graphic svg {display:block;width:100%;height:auto;min-width:900px}
+#graphic.small svg {min-width:0;width:min(100%,520px);margin:auto}
+#graphic [data-id] {cursor:pointer;outline:none}
+.hit {transition:fill .18s}
+[data-id]:focus-visible .hit,[data-id]:hover .hit,[data-id].selected .hit {fill:#e8f1ff;stroke:#6192d5}
+#tip {margin:0 32px 28px;font-size:15px;color:#52657d}
+#tip b {color:#223853}
+aside {background:white;position:fixed;left:50%;bottom:20px;width:min(620px,calc(100vw - 28px));transform:translateX(-50%);box-shadow:0 10px 45px #16263e2b;padding:19px 54px 19px 24px;border:1px solid #c8d7e8;border-radius:15px}
+aside[hidden] {display:none}
+aside strong {display:block;font-size:20px;line-height:1.32;margin:4px 0 6px}
+aside div {font-size:14px;color:#52657d;font-weight:600}
+aside p {margin:0;color:#304966}
+aside button {position:absolute;top:12px;right:12px;padding:8px}
+@media(max-width:720px) {
+    header>div {padding:10px 14px;justify-content:center;gap:8px}
+    label {gap:7px}
+    #tip {font-size:14px;margin:0 15px 24px}
+    select {font-size:14px;padding:6px 10px}
+    aside {bottom:12px;padding:15px 42px 15px 16px;font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference) {
+    #graphic>svg {animation:appear .26s ease-out}
+    aside {animation:appear .17s ease-out}
+    @keyframes appear {from {opacity:.2;translate:0 4px} to {opacity:1;translate:0 0}}
+}
+@media print {
+    header,#tip,aside {display:none}
+    body {background:white}
+    #graphic {overflow:visible}
+    #graphic svg,#graphic.small svg {min-width:0;width:100%;max-height:187mm}
+    @page {size:A4 landscape;margin:8mm}
+}
+</style>
+<header>
+    <div>
+        <nav aria-label="Вид плана">
+            <button data-view="cards" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="9" height="8" rx="2"/><rect x="14" y="3" width="8" height="8" rx="2"/><rect x="2" y="14" width="9" height="7" rx="2"/><rect x="14" y="14" width="8" height="7" rx="2"/></svg>Карточки</button>
+            <button data-view="grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 9h20M2 15h20M9 3v18M16 3v18"/></svg>Сетка</button>
+        </nav>
+        <label><span id="date">22 декабря 2026</span><select id="version" aria-label="Состояние плана">
+            <option value="12" selected>Итоги этапа 8</option>
+            <option value="11">План этапа 8</option>
+            <option value="10">Итоги этапа 7</option>
+            <option value="9">План этапа 7</option>
+            <option value="8">Итоги этапа 6</option>
+            <option value="7">План этапа 6</option>
+            <option value="6">Итоги этапа 5</option>
+            <option value="5">Итоги этапа 4</option>
+            <option value="4">Итоги этапа 3</option>
+            <option value="3">Итоги этапа 2</option>
+            <option value="2">Итоги этапа 1</option>
+            <option value="1">В ходе этапа 1</option>
+            <option value="0">До начала</option>
+        </select></label>
+    </div>
+</header>
+<main>
+    <div id="graphic"></div>
+    <div id="tip"></div>
+</main>
+<aside hidden id="detail" aria-live="polite">
+    <div id="state"></div><strong id="name"></strong><p id="note"></p>
+    <button id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+</aside>
+<script>
+'use strict';
+const groups = [
+    ['Звук','M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 4q7 8 0 16',[
+        [0,'Двигатель V8','Неровный холостой ход, рост оборотов и отклик при отпускании газа.'],
+        [1,'Смена передач','При смене передачи слышен короткий щелчок, звук мотора на долю секунды стихает.'],
+        [1,'Скольжение шин','Визг зависит от скольжения и скорости, для обочины звучит отдельный шум.'],
+        [1,'Удары и обгоны','Столкновение слышно по силе удара. При обгоне звук проходит с той стороны, где находится соперник.'],
+        [3,'Баланс громкости','Музыка тише звуков машины. Проверить паузу, отключение звука и оба регулятора.']
+    ]],
+    ['Соперники','M4 9l2-5h12l2 5 2 2v7H2v-7z M4 9h16 M5 13h3 M16 13h3 M5 18v2 M19 18v2',[
+        [0,'Стили пилотов','Семь соперников различаются темпом, реакцией на старте и манерой борьбы.'],
+        [1,'Обгоны и защита','Пилот проверяет свободное место, заранее перестраивается или остаётся за лидером.'],
+        [1,'Вход в поворот','Пилоты выбирают траекторию и тормозят до поворота. При замедлении загораются стоп-сигналы.'],
+        [2,'Порядок финиша','При близком финише место определяет момент пересечения линии.'],
+        [3,'Гонки в группе','Проверить плотный поток, занятые полосы, возможность выиграть и поведение у финишной черты.']
+    ]],
+    ['Трассы','M3 20L8 4 M21 20L16 4 M12 4v3 M12 11v3 M12 18v2',[
+        [0,'Выбор трассы','Открывать любую готовую трассу для отдельной гонки, сохранив доступ к Pacific Run.'],
+        [1,'Ночной город','Свой маршрут с освещёнными улицами, отражениями и ночным небом.'],
+        [1,'Серпантин','Горная дорога с перепадами высоты, связками поворотов и читаемыми ограждениями.'],
+        [1,'Пустыня','Длинные прямые, скалы, пыль на обочинах и собственный профиль дороги.'],
+        [3,'Дождь и сцепление','Мокрая дорога, брызги и увеличенный тормозной путь. Проверить управляемость в дождь.']
+    ]],
+    ['Чемпионат','M6 3h12v5a6 6 0 0 1-12 0z M6 5H2v2q0 5 6 5 M18 5h4v2q0 5-6 5 M12 14v6 M7 21h10',[
+        [0,'Календарь этапов','Пройти серию разных трасс с постоянным составом участников.'],
+        [2,'Очки за место','Начислять очки всем восьми пилотам по одному правилу.'],
+        [2,'Призовые','Выдавать деньги один раз за завершённый этап. Показать сумму на экране результата.'],
+        [2,'Общий зачёт','Показать изменения мест после этапа, итоговую таблицу и победителя сезона.'],
+        [3,'Равенство очков','Заранее задать и проверить правило для пилотов с одинаковым результатом.']
+    ]],
+    ['Гараж','M3 21V8l9-5 9 5v13 M7 21V10h10v11 M7 14h10 M7 18h10',[
+        [0,'Покупка машин','Сравнить характеристики до покупки. Исходная красная машина остаётся доступна.'],
+        [0,'Двигатель','Показать цену и прирост мощности до оплаты. Улучшение влияет на ускорение.'],
+        [0,'Коробка передач','Передаточные числа влияют на разгон и максимальную скорость.'],
+        [1,'Шины','Разные составы влияют на сцепление в сухую погоду и на мокром покрытии.'],
+        [1,'Нитро','Улучшения меняют запас или продолжительность ускорения.']
+    ]],
+    ['Прогресс','M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8',[
+        [0,'Возврат в сезон','После перезагрузки открыть следующий непройденный этап со всеми набранными очками.'],
+        [2,'История заездов','Десять последних финишей на этом устройстве. Для каждого видны место, время и пиковая скорость.'],
+        [2,'Личная статистика','Сохранять число финишей, побед и подиумов. Прерванные гонки не учитываются.'],
+        [2,'Машины и баланс','Сохранять деньги, купленные машины и установленные улучшения.'],
+        [3,'Повторное открытие','Проверить локальное сохранение результатов и запуск при недоступном хранилище.']
+    ]],
+    ['Аркада','M7 6h10q3 0 4 5l1 6q0 4-3 2l-4-4H9l-4 4q-3 2-3-2l1-6q1-5 4-5z M6 11h4 M8 9v4 M15 12h.1 M18 10h.1',[
+        [1,'Прыжки с брёвен','Наезжай на бревно, чтобы подлететь над дорогой. Высота прыжка зависит от скорости.'],
+        [1,'Масляные пятна','На масле шины ненадолго теряют сцепление, и машину заносит.'],
+        [1,'Баллоны нитро','Каждый подобранный баллон добавляет один заряд ускорения.'],
+        [3,'Прыжок над маслом','Набери скорость перед бревном и перелети через пятно, чтобы избежать заноса.'],
+        [3,'Реакция соперников','Соперники тоже подлетают на брёвнах и скользят на масле.']
+    ]],
+    ['Лог заезда','M12 3v12 M7 10l5 5 5-5 M3 15v4q0 2 2 2h14q2 0 2-2v-4',[
+        [0,'Схема трассы','Лог хранит название трассы, её длину, повороты, координаты препятствий и бонусов, а также состав участников.'],
+        [1,'Движение машин','Лог фиксирует действия пилота, место в гонке, скорость и положение машин. В начале заезда данные записываются пять раз в секунду.'],
+        [1,'События гонки','По времени и координатам можно найти обгон, столкновение, прыжок или момент подбора нитро.'],
+        [1,'JSON на паузе','Во время гонки нажми P и выбери Download JSON. Файл содержит запись до момента паузы.'],
+        [2,'Лог после финиша','Скачай JSON на экране результатов или в Race Log. Браузер хранит логи до десяти последних гонок на этом устройстве, если разрешено локальное сохранение.']
+    ]],
+    ['Видимость','M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',[
+        [1,'Дорога до 860 м','Дальность прорисовки дороги выросла с 370 до 860 м. На открытых участках раньше видно, куда уходит трасса.'],
+        [1,'Соперники до 800 м','Машины впереди видны на расстоянии до 800 м. Раньше предел составлял 365 м.'],
+        [1,'Предметы до 355 м','На прямой без преград брёвна, масляные пятна и баллоны нитро начинают появляться за 355 м. Раньше предел составлял 166 м.'],
+        [1,'Плавное появление','Дальние декорации плавно проявляются по мере приближения. Удалённые участки дороги отрисовываются с меньшей детализацией.'],
+        [3,'Проверка обзора','Проверка поворотов и перепадов высоты на четырёх трассах. Гребни холмов закрывают машины и препятствия за ними.']
+    ]]
+];
+const columns = ['Перед стартом','На трассе','После финиша','Проверка'];
+const key = {
+    done: ['Готово','#108160','#c6efe0','21 дек'],
+    old: ['Доработать','#b76709','#ffe1ac','Доработать'],
+    next: ['В плане','#738398','#e0e7f0','В плане'],
+    work: ['В работе','#2767d7','#d7e8ff','В работе']
+};
+// Historical snapshots use their original task IDs and original scope.
+const stage_two = {
+    '20':['Выбор трассы','У Pacific Run и Neon Harbor отдельные рекорды. Трассу можно выбрать в главном меню.'],
+    '21':['Ночной город','Neon Harbor — 5,2 км по ночному городу с тремя мостами и двумя тоннелями.']
+};
+const stage_three = {
+    '20':['Выбор трассы','Все четыре трассы доступны для одиночного заезда. У каждой свой рекорд.'],
+    '22':['Серпантин','Alpine Pass — 5,6 км горной дороги с перепадами высоты и сериями поворотов. Здесь проходит финал кубка.'],
+    '23':['Пустыня','Red Canyon — 5 км дороги среди красных скал. Длинные прямые дают разогнаться и подобрать нитро.'],
+    '30':['Четыре этапа','Восемь пилотов проходят Pacific Run → Red Canyon → Neon Harbor → Alpine Pass. Чтобы пройти этап, финишируй в первой пятёрке, затем в четвёрке и дважды в тройке. Неудачный этап можно повторить.'],
+    '31':['Очки за место','За места с первого по восьмое пилоты получают 15, 12, 10, 8, 6, 4, 2 и 1 очко соответственно.'],
+    '32':['Призовые и нитро','За пройденный этап ты получаешь призовые один раз. За 500 кредитов можно купить дополнительный стартовый заряд нитро на весь этап, включая повторные попытки.'],
+    '33':['Общий зачёт','После каждого пройденного этапа таблица показывает сумму очков всех восьми пилотов. Победитель кубка определяется после финала.'],
+    '34':['Равенство очков','При равенстве очков выше тот, у кого больше побед. Затем сравниваются вторые места, третьи и так далее. Если всё совпало, решает место на последнем этапе.'],
+    '50':['Возврат в кубок','Если браузер разрешает локальное сохранение, после перезапуска можно продолжить с первого непройденного этапа. Очки за пройденные этапы сохраняются.'],
+    '74':['Лог после финиша','Скачай JSON на экране результатов или в Race Log. В кубке лог включает результат этапа. Браузер хранит до десяти последних логов, если разрешено локальное сохранение.']
+};
+const stage_four = {
+    '24':['Дождь и сцепление','В одиночной гонке дождь можно включить на любой из четырёх трасс. В кубке он идёт на третьем этапе, в Neon Harbor. На мокром асфальте шины поднимают брызги, а машине нужно больше места для торможения.'],
+    '40':['Покупка машин','В гараже можно сравнить три машины и потратить призовые на покупку. Красная Rush Classic доступна с самого начала. Ещё две модели — бирюзовая Aero GT и оранжевая Comet XR.'],
+    '41':['Двигатель','Чем мощнее двигатель, тем быстрее машина набирает скорость. Перед покупкой в гараже видна цена улучшения.'],
+    '42':['Коробка передач','Передаточные числа влияют на разгон и максимальную скорость машины.'],
+    '43':['Шины','В гараже доступны три комплекта шин. Street — стандартные, Sport лучше держат машину на сухой дороге, а Rain — на мокрой.'],
+    '44':['Нитро','В гараже можно улучшить систему нитро. На трассе по-прежнему можно подбирать дополнительные баллоны.'],
+    '53':['Машины и баланс','Если браузер разрешает локальное сохранение, после перезапуска игры остаются кредиты, купленные машины и установленные улучшения.'],
+    '61':['Масляные пятна','Капля над пятном указывает на скользкое место. Перестройся на свободную полосу или используй бревно, чтобы перепрыгнуть пятно.'],
+    '82':['Предметы до 355 м','На открытом участке препятствия и баллоны нитро начинают появляться за 355 м. Раньше предел составлял 166 м.']
+};
+const new_obstacles = [
+    [1,'Разрушение барьера','При столкновении красно-белый барьер разлетается на части, а машина теряет скорость.'],
+    [1,'Разворот на масле','Наезд на масло закручивает машину. К концу вращения она почти останавливается.'],
+    [3,'Прыжок над барьером','Разгонись перед бревном и перелети через барьер, чтобы сохранить скорость.'],
+    [2,'События в JSON','Выгрузи лог заезда, чтобы найти момент удара о барьер, вращения на масле или успешного прыжка через препятствие.']
+];
+// Stage 6 extends the original identifiers. Preserve all earlier states as published.
+const world_tasks = {
+    3: [
+        [0,'Чемпионат из 12 гонок','В чемпионате по четыре этапа в каждой стране. Сначала пройди гонки в США, затем в Японии и Чили. Финал проходит на трассе Valparaiso.'],
+        [0,'Карта чемпионата','Открой Map и выбери страну. На карте виден прогресс по странам, а в списке гонок — погода и условия прохождения каждого этапа.'],
+        [2,'Смена страны','После четвёртой гонки открывается Япония, после восьмой — Чили. Очки за пройденные этапы остаются в общем зачёте.']
+    ],
+    2: [
+        [0,'Четыре трассы Японии','Японская часть чемпионата начинается на Fuji Bloom. Дальше идут дождливая Osaka Bay, туманная Cedar Ridge и Tokyo Pulse.'],
+        [0,'Четыре трассы Чили','В Чили тебя ждут песчаная буря на Atacama Heat, ясная погода на Blue Lagoon, снег на Andes Crown и финальные 6,5 км на Valparaiso.'],
+        [0,'Пять видов погоды · R','В одиночной гонке клавиша R меняет погоду. Можно выбрать ясное небо, дождь, туман, песчаную бурю или снег. В чемпионате у каждого этапа своя погода.'],
+        [1,'Развилки · минус 38 м','На каждой трассе Японии и Чили есть развилка. Следуй за оранжевой стрелкой SHORTCUT, чтобы сократить путь примерно на 38 м. На узкой полосе держись подальше от бордюра. Удар отнимает 15% скорости.']
+    ],
+    6: [
+        [1,'Монеты на трассе','Собирай монеты во время заезда. После финиша за каждую монету начисляется 50 кредитов.']
+    ],
+    4: [
+        [1,'Повреждения машины','Столкновения повреждают машину и ухудшают разгон. Следи за её состоянием во время гонки.'],
+        [2,'Ремонт','В гараже можно восстановить машину. Ремонт стоит 2 кредита за каждый процент прочности.'],
+        [0,'Открытие Aurora RS','Пройди четыре этапа чемпионата в США, чтобы открыть Aurora RS в гараже.'],
+        [0,'Открытие Solstice','Заверши гонки в Японии, чтобы открыть Solstice. Призовая машина появится в гараже после восьмого этапа.']
+    ],
+    5: [
+        [2,'Медали','На вкладке Medals видны заработанные медали и условия получения новых. Чтобы получить медаль Local Knowledge, пройди короткий путь, не задев бордюр.'],
+        [2,'Экспорт сохранения · B','В меню игры нажми B и выбери Download Save. С помощью файла JSON можно перенести прогресс чемпионата и гараж на другое устройство.'],
+        [0,'Загрузка игры · B','Открой меню сохранений клавишей B. Выбери Load File и укажи файл сохранения. Проверь данные и подтверди замену прогресса кнопкой Restore Save.']
+    ],
+    7: [
+        [2,'Повтор · H → WATCH','Открой Race Log клавишей H и выбери Watch рядом с записью завершённой гонки. Во время просмотра можно перемотать заезд к нужному моменту.'],
+        [0,'Призрак · H → GHOST','В журнале заездов (H) выбери Ghost рядом с записью. В одиночной гонке на той же трассе ты увидишь свой прошлый заезд и разницу во времени.']
+    ],
+    8: [
+        [1,'Зеркало · V','Нажми V во время гонки, чтобы включить или скрыть зеркало. В нём видны соперники, которые догоняют тебя сзади.'],
+        [1,'Вращение колёс','У Comet XR и Aero GT на прямой и в поворотах видно, как вращаются протекторы шин и колёсные диски. Красная Rush Classic сохранила прежний вид.']
+    ]
+};
+const world_notes = {
+    '20':['Выбор трассы','Для одиночной гонки доступны все 12 трасс. Выбери страну, затем одну из четырёх трасс в ней.'],
+    '22':['Серпантин','Alpine Pass — 5,6 км горной дороги с перепадами высоты и сериями поворотов. Здесь завершается американская часть чемпионата.'],
+    '24':['Дождь и сцепление','В одиночной гонке дождь можно включить на любой трассе. В чемпионате он идёт на Neon Harbor и Osaka Bay. На мокром асфальте шины поднимают брызги, а тормозной путь увеличивается.'],
+    '30':['Этапы США','Восемь пилотов проходят Pacific Run, Red Canyon, Neon Harbor и Alpine Pass. На каждом этапе нужно занять указанное место или выше. Неудачный этап можно повторить.'],
+    '33':['Общий зачёт','После каждого пройденного этапа таблица показывает сумму очков всех восьми пилотов. Чемпион определяется по итогам 12 гонок.'],
+    '35':['Следующая трасса','Перед стартом видны панорама следующей трассы, её длина и погода. Цель этапа показывает, какое место нужно занять для выхода в следующий раунд.'],
+    '40':['Покупка машин','Красная Rush Classic доступна с самого начала. Сравни её с Aero GT и Comet XR в гараже. За прохождение этапов США ты получишь Aurora RS, а за этапы Японии — Solstice.'],
+    '84':['Проверка обзора','Проверка видимости на поворотах и перепадах высоты. Гребни холмов закрывают машины и препятствия за ними.']
+};
+function world_state(snapshot) {
+    const previous = plan_state(6);
+    return [3,2,6,4,5,7,8,1,0].map(function(i) {
+        const section = previous.find(s=>s.items[0].id[0]===String(i));
+        const {name,items}=section;
+        const ready=snapshot===8;
+        for (const item of items) {
+            if (ready && world_notes[item.id]) [item.label,item.note]=world_notes[item.id];
+        }
+        for (const [col,label,note] of world_tasks[i]||[]) {
+            const id=String(i)+String(items.length);
+            items.push({id,col,label,note,fresh:true,state:ready?'done':'next',group:name});
+        }
+        return section;
+    });
+}
+// Stage 7 extends the visibility and race-log groups while keeping the earlier snapshots intact.
+const stable_tasks = {
+    7: [
+        [3,'Разбор Red Canyon',
+            'Сверить время заезда, события и движение машины. Проверить, можно ли определить момент зависания по старому логу.',
+            'Около четвёртого километра лог отмечает паузу и продолжение на одной игровой отметке. Старый лог не измерял время между кадрами. Установить по нему причину зависания нельзя.'],
+        [2,'Диагностика в JSON',
+            'Записывать в лог задержки между кадрами и события, связанные с отрисовкой.',
+            'В логе заезда теперь есть сведения о задержках между кадрами и работе отрисовки. При повторении сбоя сохрани JSON на паузе или после финиша.']
+    ],
+    8: [
+        [1,'Смена разрешения',
+            'Проверить, как игра обновляет экран при смене размера окна или снижении качества графики.',
+            'При изменении размера окна и снижении качества графики игра избегает лишней очистки холста. Это снижает риск увидеть пустой кадр.'],
+        [3,'Возврат изображения',
+            'Проверить поведение игры при долгих перерывах между кадрами и потере контекста рисования.',
+            'Игра отслеживает долгие задержки между кадрами и потерю контекста рисования. После восстановления контекста игра заново рисует сцену.'],
+        [1,'Пауза и фокус окна',
+            'Разобрать паузу в Neon Harbor и проверить, как игра реагирует на потерю фокуса окна и смену вкладки.',
+            'На отметке 32,25 с в Neon Harbor игра встала на паузу. Перед этим были нажаты газ и поворот влево. Лог не указывает причину паузы. Теперь краткая потеря фокуса окна при видимой вкладке не открывает меню. При скрытии вкладки игра ставит гонку на паузу.']
+    ]
+};
+function stable_state(snapshot) {
+    const sections=world_state(8);
+    const ready=snapshot===10;
+    for (const section of sections) {
+        const {items,name}=section;
+        const i=items[0].id[0];
+        for (const item of items) item.fresh=false;
+        for (const [col,label,plan,result] of stable_tasks[i]||[]) {
+            const id=i+String(items.length);
+            items.push({id,col,label,note:ready?result:plan,fresh:true,state:ready?'done':'next',group:name,stamp:ready?'22 дек':''});
+        }
+    }
+    return sections;
+}
+function axle_state(snapshot) {
+    const sections=stable_state(10);
+    const ready=snapshot===12;
+    const section=sections.find(v=>v.items[0].id==='80');
+    for (const s of sections) for (const item of s.items) item.fresh=false;
+    section.items.push({
+        id:'810',col:1,label:'Задняя ось Comet XR',
+        note:ready?
+            'В начале поворота задние колёса жёлтой Comet XR сохраняют своё положение относительно кузова и продолжают вращаться. Остальные машины не меняли.':
+            'Проверить первые кадры поворота жёлтой Comet XR в обе стороны. Убрать смещение задних колёс относительно кузова и сохранить вращение шин.',
+        state:ready?'done':'next',fresh:true,stamp:ready?'22 дек':'',group:section.name
+    });
+    return sections;
+}
+function plan_state(snapshot) {
+    if (snapshot>=11) return axle_state(snapshot);
+    if (snapshot>=9) return stable_state(snapshot);
+    if (snapshot>=7) return world_state(snapshot);
+    const order = snapshot>=5 ? [4,6,2,8,3,5,1,0,7] : snapshot>=4 ? [8,3,2,6,1,0,7,5,4] : snapshot>=3 ? [0,1,6,7,2,3,4,5] : [0,1,2,3,4,5];
+    const renamed = snapshot>=4 ? {3:'Аркадный кубок',6:'Объекты трассы'} : {};
+    return order.map(function(i) {
+        const [original,icon,rows]=groups[i];
+        const name=renamed[i]||original;
+        const tasks=snapshot>=6 && i===3
+            ? rows.concat([[0,'Следующая трасса','Открой вкладку Stages или Standings в аркадном кубке. Там видны панорама следующей трассы, её длина и погода. Перед стартом можно узнать, какое место нужно занять, чтобы пройти дальше.']])
+            : snapshot>=5 && i===6 ? rows.concat(new_obstacles) : rows;
+        const items=tasks.map(function([col,label,note],j) {
+            const id=String(i)+String(j);
+            const in_first=i<2 || ['51','52','54'].includes(id);
+            const in_second=i===6 || i===7 || stage_two[id]!==undefined;
+            const in_third=i===8 || i===3 || ['22','23','50'].includes(id);
+            if (snapshot>=3 && stage_two[id]) [label,note]=stage_two[id];
+            if (snapshot>=4 && stage_three[id]) [label,note]=stage_three[id];
+            if (snapshot>=5 && stage_four[id]) [label,note]=stage_four[id];
+            let state='next';
+            if (snapshot>=5 || snapshot>=2 && in_first || snapshot>=3 && in_second || snapshot>=4 && in_third) state='done';
+            else if (snapshot===1 && (i<2 && j!==4 || id==='51' || id==='52')) state='work';
+            else if (i<2 && (j<3 || id==='03')) state='old';
+            return {id,col,label,note,state,group:name};
+        });
+        return {name,icon,items};
+    });
+}
+
+function diagram(sections,view,narrow=false) {
+    const grid = view==='grid';
+    const expanded = sections.length>6;
+    const latest = sections.length===9;
+    const world=sections.some(s=>s.items.some(v=>v.id==='36'));
+    const count_cols = narrow && !grid ? 1 : sections.length===8 && !grid ? 4 : 3;
+    const width = count_cols===1 ? 414 : count_cols===4 ? 1290 : world ? 1250 : 1180;
+    const margin = count_cols===1 ? 14 : 32;
+    const inner = width-2*margin;
+    const all = sections.flatMap(v=>v.items);
+    const axle=all.some(v=>v.id==='810');
+    const stable=all.some(v=>v.id==='87');
+    const complete = all.length>=49;
+    const stage5 = all.some(v=>v.id==="35");
+    const ink='#16263e',secondary='#52657d',line='#d3dee9',white='#ffffff';
+    const count = (items,state)=>items.filter(v=>v.state===state).length;
+    const done = count(all,'done'), working=count(all,'work');
+    const waiting = all.length-done-working;
+    const title='Готово '+done+' из '+all.length+' задач';
+    let svg='';
+    function text(x,y,value,size=17,weight=400,color=ink,align='start') {
+        return '<text x="'+x+'" y="'+y+'" font-weight="'+weight+'" fill="'+color+'" font-size="'+size+'" text-anchor="'+align+'">'+value+'</text>';
+    }
+    function box(x,y,w,h,fill,r=0,border='none',extra='') {
+        return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+border+'" '+extra+'/>';
+    }
+    function dot(x,y,state,r=5.1) {
+        const fill=state==='next'||state==='work'?white:key[state][1];
+        return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+key[state][1]+'" stroke-width="2"/>';
+    }
+    function rule(x,y,x2,y2) {
+        return '<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="#cdd9e5" stroke-width="1.4"/>';
+    }
+    function icon(x,y,path) {
+        return '<path transform="translate('+x+' '+y+')" d="'+path+'" fill="none" stroke="#296494" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    function bar(id,x,y,w,h,items) {
+        const n=items.length-count(items,'work');
+        if (!n) return '';
+        const gid='line'+view+id;
+        let out='<clipPath id="'+gid+'">'+box(x,y,w,h,white,h<=6?3:8)+'</clipPath><g clip-path="url(#'+gid+')">';
+        let l=x;
+        for(const state of ['done','old','next']) {
+            const num=count(items,state);
+            if (!num) continue;
+            const len=w*num/n;
+            out+=box(l,y,len,h,state==='next'?key.next[2]:key[state][1]);
+            if (h>15) out+=text(l+len/2,y+h/2+6,num,17,700,state==='next'?ink:white,'middle');
+            l+=len;
+        }
+        return out+'</g>';
+    }
+    function target(v,x,y,w) {
+        const border=v.state==='work'&&!grid;
+        const hint=border?'stroke-dasharray="5 4"':'';
+        const color=v.state==='work'?key.work[1]:ink;
+        return '<g data-id="'+v.id+'" role="button" tabindex="0" aria-label="'+v.label+' · '+key[v.state][0]+'"><title>'+v.note+'</title>'+
+            box(x,y-17,w,29,border?'#f1f7ff':(world&&!waiting&&v.fresh?'#eaf3fd':white),6,border?key.work[1]:'none',hint+' class="hit"')+
+            dot(x+12,y-2,v.state,4.65)+text(x+26,y+4,v.label,grid?(complete?16.5:17):16.5,400,color)+
+            (grid?'':text(x+w-9,y+3.5,v.stamp||key[v.state][3],14,400,v.state==='next'?secondary:key[v.state][1],'end'))+'</g>';
+    }
+    const small=count_cols===1;
+    const top=small?20:29;
+    svg+='<path d="M'+(margin+4)+' '+(top-4)+'h6l-5 14h-6z m10 0h6l-5 14h-6z" fill="#d34a30"/>';
+    svg+=text(margin+29,top+9,'SUNSET RUSH   /   CLASSIC',14,700,secondary);
+    svg+=text(width-margin,top+9,grid?'02    СЕТКА':'01    КАРТОЧКИ',14,700,secondary,'end');
+    svg+=text(margin,top+51,title,small?26:32,700);
+    const sub=axle ? (waiting
+        ? 'Этап 8  ·  Проверим положение задних колёс Comet XR при входе в поворот влево и вправо.'
+        : 'Этап 8  ·  В начале поворота задние колёса Comet XR сохраняют положение относительно кузова.')
+        : stable ? (waiting
+        ? 'Этап 7  ·  Стабильность. Разберём логи Red Canyon и Neon Harbor. Проверим отрисовку и автопаузу.'
+        : 'Этап 7  ·  Стабильность. Обновили отрисовку и автопаузу. Лог теперь фиксирует задержки кадров.')
+        : world ? (waiting
+        ? 'Этап 6  ·  В плане 19 задач. Добавим гонки в Японии и Чили, развилки, медали и повторы заездов.'
+        : 'Этап 6  ·  Чемпионат вырос до 12 гонок. В Японии и Чили появились восемь новых трасс с развилками.')
+        : grid?'В строках — разделы игры, в столбцах — этапы заезда и проверка.':
+        (working?working+' в работе, '+waiting+' в очереди. Задачи в работе отмечены пунктиром и не входят в полосы.':
+        stage5?'На пятом этапе добавили панораму следующей трассы. Перед стартом видны погода, длина трассы и цель гонки.':
+        complete?'На четвёртом этапе выполнили 11 задач. В игре появились гараж, дождь и разрушаемые барьеры.':
+        latest?'На третьем этапе выполнили 13 задач. Осталось '+waiting+' — дождь, гараж и сохранение улучшений.':
+        expanded?'Осталось '+waiting+' задач. Дальше — горный серпантин и пустыня.':
+        done?'Осталось '+waiting+' задач. Следующий раздел — трассы.':'Сначала доработаем звук и соперников, затем добавим новые трассы.');
+    if(!small) svg+=text(margin,top+82,sub,18,400,secondary);
+    else svg+=text(margin,top+78,axle?'Этап 8  ·  Задняя ось Comet XR':stable?(waiting?'Этап 7  ·  Стабильность. В плане 5 задач.':'Этап 7  ·  Стабильность. Готовы 5 задач.'):world?(waiting?'Этап 6. Запланировано 19 новых задач.':'Этап 6 завершён. В чемпионате 12 гонок.'):stage5?'Этап 5 завершён. Добавили обзор трассы.':complete?'Этап 4 завершён. Готово ещё 11 задач.':working?working+' в работе, '+waiting+' в очереди.':'Осталось '+waiting+' задач.',16,400,secondary);
+    if (!grid) svg+=bar('all',margin,top+101,inner,31,all);
+    const legend_y=grid?top+116:top+161;
+    let lx=margin+6,ly=legend_y,lg=0;
+    for(const [state,[label]] of Object.entries(key)) {
+        const n=count(all,state);
+        if (!n) continue;
+        if(small&&lg===2){lx=margin+6;ly+=27;}
+        svg+=dot(lx,ly-5,state);
+        svg+=text(lx+15,ly+1,label+'  '+n,16,700,secondary);
+        lx+=small?179:state==='old'?188:150;lg++;
+    }
+    if (world&&!waiting) {
+        svg+=box(lx-7,ly-19,small?190:217,27,'#eaf3fd',6,'#c3d8ec');
+        svg+=text(lx+4,ly,axle?'Этап 8  ·  1 новая задача':stable?(small?'Этап 7  ·  5 новых задач':'Новые задачи этапа 7  ·  5'):small?'Этап 6  ·  19 новых задач':'Новые задачи этапа 6  ·  19',small?14:15,600,'#2d5a8b');
+    }
+    let bottom;
+    if (!grid) {
+        const gap=count_cols===4?14:18,w=(inner-gap*(count_cols-1))/count_cols;
+        const cx=width/2,cy=ly+20, base=cy+62;
+        const offset=i=>margin+(i%count_cols)*(w+gap);
+        const mid=i=>offset(i)+w/2;
+        svg+=rule(cx,cy+34,cx,base-13);
+        if (!small) svg+=rule(mid(0),base-13,mid(count_cols-1),base-13);
+        for(let j=0;j<count_cols;j++) svg+=rule(mid(j),base-13,mid(j),base);
+        svg+=box(cx-99,cy,198,35,'#1b3350',18)+text(cx,cy+23,'Sunset Rush Classic',16,700,white,'middle');
+        let y=base,h=242;
+        for (let i=0;i<sections.length;++i) {
+            if (i%count_cols===0) {
+                if (i) y+=h+gap;
+                const n=Math.max(...sections.slice(i,i+count_cols).map(v=>v.items.length));
+                h=242+33*(n-5);
+            }
+            const s=sections[i],x=offset(i);
+            const live=s.items.length-count(s.items,'work');
+            if (i>=count_cols) svg+=rule(x+w/2,y-gap,x+w/2,y);
+            svg+=box(x,y+3,w,h,'#e5edf5',14)+box(x,y,w,h,white,14,line);
+            svg+=icon(x+17,y+15,s.icon)+text(x+51,y+34,s.name,20,700);
+            svg+=text(x+w-18,y+33,live?count(s.items,'done')+' из '+live:'В работе',16,700,secondary,'end');
+            svg+=bar(i,x+18,y+50,w-36,6,s.items);
+            const items=s.items.slice().sort((a,b)=>Number(a.state==='work')-Number(b.state==='work'));
+            for (let j=0;j<items.length;++j) svg+=target(items[j],x+11,y+82+33*j,w-22);
+            if (!world && complete && !small && i===0) {
+                const models=[['Rush Classic','#d72542'],['Aero GT','#04acc2'],['Comet XR','#ec7b22']];
+                svg+=box(x+16,y+241,w-32,117,'#f1f6fb',9);
+                svg+=text(x+30,y+266,'Машины в гараже',15,700,secondary);
+                for(let j=0;j<3;++j) {
+                    const [name,color]=models[j];
+                    const ty=y+287+j*25;
+                    svg+=box(x+30,ty-9,26,10,color,3)+text(x+67,ty+1,name,15,500);
+                }
+            }
+            if (!world && complete && !small && i===2) {
+                svg+=box(x+16,y+241,w-32,117,'#f1f6fb',9);
+                svg+=text(x+30,y+266,'Погода',15,700,secondary);
+                svg+=text(x+30,y+288,'В одиночной гонке дождь можно',15,400);
+                svg+=text(x+30,y+308,'включить на любой трассе.',15,400);
+                svg+=text(x+30,y+328,'В кубке дождь идёт на третьем',15,400);
+                svg+=text(x+30,y+348,'этапе, в Neon Harbor.',15,400);
+            }
+            bottom=y+h;
+        }
+    } else {
+        const y0=ly+25, label=world?218:latest?211:191, cw=(inner-label)/4;
+        svg+=box(margin,y0,inner,46,'#e5edf6',8);
+        svg+=text(margin+17,y0+30,'Раздел',17,700,secondary);
+        for (let j=0;j<4;++j) svg+=text(margin+label+j*cw+11,y0+30,columns[j],17,700);
+        let y=y0+46;
+        for(const s of sections) {
+            const cells=columns.map((_,k)=>s.items.filter(v=>v.col===k));
+            const h=22+Math.max(...cells.map(v=>v.length))*31;
+            svg+=box(margin,y,inner,h,white)+icon(margin+14,y+15,s.icon)+text(margin+48,y+34,s.name,17,700);
+            for (let j=0;j<4;++j) {
+                const x=margin+label+j*cw;
+                for (let k=0;k<cells[j].length;++k) svg+=target(cells[j][k],x,y+28+k*31,cw-4);
+            }
+            y+=h;
+            svg+=rule(margin,y,width-margin,y);
+        }
+        bottom=y;
+    }
+    const h=bottom+25;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+h+'" width="'+width+'" height="'+h+'" font-family="Inter,Arial,sans-serif" aria-label="'+title+'">'+box(0,0,width,h,'#f5f8fc')+svg+'</svg>';
+}
+
+const $=id=>document.getElementById(id);
+const tabs=document.querySelectorAll('button[data-view]');
+const screen_size=window.matchMedia('(max-width:1000px)');
+let view=location.hash==='#grid'?'grid':'cards';
+let selected=null, items, printing=false;
+function inspect_item(id) {
+    const item=items.find(v=>v.id===id);
+    selected=item?item.id:null;
+    $('detail').hidden=!item;
+    for(const el of $('graphic').querySelectorAll('[data-id]')) {
+        const on=el.dataset.id===selected;
+        el.classList.toggle('selected',on);
+        el.setAttribute('aria-pressed',on?'true':'false');
+    }
+    if (!item) return;
+    $('state').textContent=item.group+'   /   '+columns[item.col]+'   ·   '+key[item.state][0];
+    $('name').textContent=item.label;
+    $('note').textContent=item.note;
+}
+function paint() {
+    const snapshot=Number($('version').value);
+    $('date').textContent=snapshot>=9?'22 декабря 2026':'21 декабря 2026';
+    const sections=plan_state(snapshot);
+    items=sections.flatMap(s=>s.items);
+    const small=screen_size.matches&&view==='cards'&&!printing;
+    for(const b of tabs) b.setAttribute('aria-pressed',String(b.dataset.view===view));
+    $('graphic').classList.toggle('small',small);
+    $('graphic').innerHTML=diagram(sections,view,small);
+    $('graphic').scrollLeft=0;
+    const intro=snapshot===12?'Изменили только жёлтую Comet XR. Остальные машины остались прежними. ':snapshot===11?'На восьмом этапе проверим, как выглядят задние колёса жёлтой Comet XR в начале поворота. ':snapshot===10?'На седьмом этапе обновили отрисовку, изменили условия автопаузы и добавили в лог сведения о задержках между кадрами. ':snapshot===9?'На седьмой этап запланированы пять задач по стабильности игры. ':snapshot===8?'На шестом этапе добавили восемь трасс в Японии и Чили, повторы гонок и перенос сохранений. ':snapshot===7?'На шестой этап запланировано 19 задач. ':snapshot===6?'На пятом этапе добавили обзор следующей трассы в аркадном кубке. ':snapshot===5?'На четвёртом этапе закрыли семь оставшихся задач и выполнили четыре новые. ':snapshot===4?'На третьем этапе выполнили 13 задач, в том числе 5 новых по дальности прорисовки. ':snapshot===3?'На втором этапе выполнили 12 задач, в том числе 10 новых. ':snapshot===2?'Первый этап завершён. ':snapshot===1?'Разработка первого этапа. ':'Исходный план. ';
+    $('tip').textContent=intro+'Нажми на задачу, чтобы узнать, что в неё входит.'+(view==='grid'&&screen_size.matches?' Прокручивай сетку вбок.':'');
+    inspect_item(selected);
+}
+for (const tab of tabs) tab.onclick=function() {
+    view=this.dataset.view;
+    if (location.hash!=='#'+view) location.hash=view;
+    paint();
+};
+window.addEventListener('hashchange',function() {
+    const next=location.hash==='#grid'?'grid':'cards';
+    if (view!==next) { view=next; paint(); }
+});
+$('version').onchange=paint;
+$('graphic').onclick=function(event) {
+    const el=event.target.closest('[data-id]');
+    if (el) inspect_item(selected===el.dataset.id?null:el.dataset.id);
+};
+document.addEventListener('keydown',function(event) {
+    if (event.key==='Escape') inspect_item(null);
+    if (!['Enter',' '].includes(event.key)) return;
+    const el=event.target.closest('[data-id]');
+    if (el) {event.preventDefault();inspect_item(selected===el.dataset.id?null:el.dataset.id);}
+});
+$('close').onclick=function(){inspect_item(null)};
+window.addEventListener('beforeprint',function(){printing=true;paint();});
+window.addEventListener('afterprint',function(){printing=false;paint();});
+if (screen_size.addEventListener) screen_size.addEventListener('change',paint);
+else screen_size.addListener(paint);
+paint();
+</script>
+</html>
