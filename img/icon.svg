@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <!-- The gamepad of the cover. In a tab, 16 pixels wide, a pixel is 4 units: the cross, the buttons and the shoulders sit on that grid -->
+    <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#0092EC"/>
+            <stop offset=".7" stop-color="#36BAFF"/>
+        </linearGradient>
+        <linearGradient id="plastic" x2="0" y2="1">
+            <stop offset=".35" stop-color="#FFFFFF"/>
+            <stop offset="1" stop-color="#DBE3FB"/>
+        </linearGradient>
+        <clipPath id="square">
+            <rect width="64" height="64" rx="14"/>
+        </clipPath>
+        <path id="body" d="M17 16H47C51 16 53.5 18.5 54.3 22L59.6 42.4A6.75 6.75 0 0 1 46.9 47C45.2 42.2 42.8 40 39 40H25C21.2 40 18.8 42.2 17.1 47A6.75 6.75 0 0 1 4.4 42.4L9.7 22C10.5 18.5 13 16 17 16Z"/>
+    </defs>
+
+    <!-- The sky and the meadow -->
+    <g clip-path="url(#square)">
+        <rect width="64" height="64" fill="url(#sky)"/>
+        <path d="M0 45C14 37 26 37 38 41S56 44 64 40V64H0Z" fill="#3CC44A"/>
+    </g>
+
+    <!-- The shoulders, the side of the body, its face -->
+    <path d="M12 20V15a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5ZM40 20V15a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5Z" fill="#23307A"/>
+    <use href="#body" y="3" fill="#2C4A9E"/>
+    <use href="#body" fill="url(#plastic)"/>
+
+    <!-- The cross, the two small keys, the four buttons -->
+    <path d="M17 20h2a1 1 0 0 1 1 1v3h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3h-3a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h3v-3a1 1 0 0 1 1-1Z" fill="#23307A"/>
+    <path d="M28.5 24h2.4M33.1 24h2.4" stroke="#A3B3E6" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="46" cy="22" r="2.3" fill="#FFBF0F"/>
+    <circle cx="50" cy="26" r="2.3" fill="#F5304F"/>
+    <circle cx="46" cy="30" r="2.3" fill="#1FB04A"/>
+    <circle cx="42" cy="26" r="2.3" fill="#1F86FF"/>
+</svg>
