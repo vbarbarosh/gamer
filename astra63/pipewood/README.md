@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/cover-dark.png">
+  <img src="img/cover.png" width="100%" alt="In First Frost, hot water flows through a radiator on each floor and returns to the boiler through the blue pipe.">
+</picture>
+
 # Pipewood · Heat the House
 
 Build a heating loop in a snowy cottage or a three-storey lodge and watch the water travel through it.
