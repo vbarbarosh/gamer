@@ -1,0 +1,4143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pipewood · Heat the House</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2318223a' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff823d' d='M5 14h4V9h4V3h5v4h4v5h4v12h-4v4H10v-4H5z'/%3E%3Cpath fill='%23ffdf83' d='M11 20h4v-6h3v4h3v9H11z'/%3E%3C/svg%3E">
+<script>
+try {
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = localStorage.getItem('pipewood-theme') || system;
+}
+catch {
+    document.documentElement.dataset.theme = 'dark';
+}
+</script>
+<style>
+:root {
+    color-scheme: light;
+    --ink: #172844;
+    --quiet: #454b65;
+    --panel: #f5ead4;
+    --rim: #fff7e2;
+    --slot: #dad4c9;
+    --hover: #faf6ea;
+    --edge: #938c8a;
+    --mark: #a44d0a;
+    --selected: #ffde9e;
+    --line: #bcb5b2;
+    --outline: #302639;
+    --gold: #ffbe52;
+    --success: #1c7253;
+    --warning: #b73327;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #fff3d7;
+    --quiet: #c1cde0;
+    --panel: #18223a;
+    --rim: #465477;
+    --slot: #293752;
+    --hover: #354768;
+    --edge: #526487;
+    --mark: #ffbf51;
+    --selected: #55402d;
+    --line: #3a4868;
+    --outline: #0c1225;
+    --success: #92e8aa;
+    --warning: #ffa88e;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    font: 600 15px ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--panel);
+    height: 100dvh;
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+}
+
+button {
+    background: none;
+    color: inherit;
+    border: 0;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#board:focus {
+    outline: none;
+}
+
+button:focus-visible,
+#board[data-keyboard]:focus {
+    outline: 3px solid #39e8ed;
+    outline-offset: 2px;
+}
+
+button:disabled {
+    opacity: .42;
+    cursor: default;
+}
+
+button:enabled:active {
+    translate: 0 2px;
+}
+
+canvas {
+    display: block;
+    image-rendering: pixelated;
+}
+
+header,
+nav,
+.group,
+#message,
+#tools,
+#actions,
+#rack,
+#start,
+#next {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+header {
+    position: relative;
+    z-index: 2;
+    height: 70px;
+    flex: none;
+    padding: 0 3.2vw;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--outline);
+    box-shadow: inset 0 -2px var(--line);
+}
+
+#logo {
+    width: 217px;
+}
+
+nav {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 10px;
+}
+
+#level {
+    text-align: center;
+    min-width: 182px;
+    font-size: 17px;
+    letter-spacing: .1px;
+    font-weight: 800;
+    border-radius: 6px;
+}
+
+#number {
+    display: block;
+    color: var(--mark);
+    letter-spacing: 1.6px;
+    font: bold 12px monospace;
+    margin-bottom: 2px;
+}
+
+#name::after {
+    content: "";
+    display: inline-block;
+    margin: 0 0 3px 10px;
+    border: 4px solid transparent;
+    border-bottom: 0;
+    border-top: 5px solid var(--quiet);
+}
+
+#level:hover #name,
+#level:hover #name::after {
+    color: var(--mark);
+    border-top-color: var(--mark);
+}
+
+.group {
+    gap: 12px;
+}
+
+#mode {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    color: var(--mark);
+    font-size: 14px;
+    font-weight: 800;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 6px;
+}
+
+#mode:hover {
+    background: var(--hover);
+}
+
+#mode canvas {
+    width: 22px;
+    height: 22px;
+}
+
+.icon {
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    width: 40px;
+    height: 40px;
+}
+
+.icon canvas {
+    width: 26px;
+    height: 26px;
+}
+
+.icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.icon:enabled:hover {
+    background: var(--hover);
+}
+
+main {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#world {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+}
+
+#board {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    touch-action: none;
+    cursor: crosshair;
+}
+
+#message,
+#rack {
+    position: relative;
+    flex: none;
+    background: var(--panel);
+    border: 3px solid var(--outline);
+    border-radius: 10px;
+    box-shadow: inset 0 2px var(--rim), 0 4px #10152555;
+}
+
+#message {
+    padding: 0 8px 0 16px;
+    min-height: 46px;
+    margin: 4px 8px 13px;
+    font-size: 14px;
+    gap: 11px;
+    border-radius: 8px;
+    max-width: calc(100% - 16px);
+}
+
+#message[data-state=won] #note,
+#message[data-state=won] #score {
+    color: var(--success);
+}
+
+#message[data-state=alarm] #note {
+    color: var(--warning);
+}
+
+#note {
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+#message button {
+    flex: none;
+}
+
+#score {
+    color: var(--mark);
+    white-space: nowrap;
+    font-weight: 800;
+    border-right: 2px solid var(--line);
+    padding-right: 13px;
+}
+
+#hint {
+    width: 32px;
+    height: 32px;
+}
+
+#hint canvas {
+    width: 24px;
+    height: 24px;
+}
+
+#rack {
+    margin-bottom: max(21px, env(safe-area-inset-bottom));
+    padding: 13px;
+    gap: 15px;
+    border-radius: 13px;
+    box-shadow: inset 0 2px var(--rim), inset 0 -3px #0002, 0 5px #10152588;
+}
+
+#tools {
+    gap: 8px;
+}
+
+.part,
+#actions button {
+    background: var(--slot);
+    box-shadow: inset 0 2px var(--edge), inset 0 -3px #0002;
+    border: 2px solid var(--outline);
+    border-radius: 7px;
+}
+
+.part {
+    width: clamp(68px, 6vw, 88px);
+    height: 80px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    gap: 2px;
+    color: var(--quiet);
+    touch-action: none;
+    white-space: nowrap;
+}
+
+.part:enabled:hover {
+    background: var(--hover);
+    color: var(--ink);
+}
+
+.part[data-tool=erase] {
+    margin-left: 6px;
+}
+
+.part[aria-pressed=true],
+.part[aria-pressed=true]:hover {
+    background: var(--selected);
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 2px #f8a53255, 0 0 0 2px var(--outline);
+    color: var(--mark);
+}
+
+.part canvas {
+    height: 46px;
+    width: 46px;
+}
+
+#actions {
+    flex-direction: column;
+    padding-left: 15px;
+    gap: 4px;
+    border-left: 2px solid var(--line);
+}
+
+#actions button {
+    width: 48px;
+    height: 38px;
+}
+
+#actions canvas {
+    width: 22px;
+    height: 22px;
+}
+
+#start,
+#next {
+    border-radius: 8px;
+    background: var(--gold);
+    border: 2px solid var(--outline);
+    box-shadow: inset 0 3px #ffe291, inset 0 -5px #ce692a, 0 2px var(--outline);
+    color: #372438;
+    font-size: 21px;
+    font-weight: 850;
+    gap: 10px;
+    width: 145px;
+    height: 80px;
+    padding-bottom: 4px;
+}
+
+#start:hover,
+#next:hover {
+    filter: brightness(1.1);
+}
+
+#start.running {
+    background: #ff8066;
+    box-shadow: inset 0 3px #ffb78c, inset 0 -5px #b44044, 0 2px var(--outline);
+}
+
+#start canvas {
+    width: 22px;
+    height: 22px;
+}
+
+#start span {
+    min-width: 2.4em;
+}
+
+#next {
+    height: 34px;
+    width: auto;
+    font-size: 14px;
+    padding: 0 10px 3px;
+    margin: 3px 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+dialog {
+    background: var(--panel);
+    color: var(--ink);
+    border: 4px solid var(--outline);
+    box-shadow: inset 0 3px var(--rim), 0 8px #10152588;
+    border-radius: 10px;
+    width: min(440px, 94vw);
+    padding: 20px 24px;
+    line-height: 1.5;
+}
+
+dialog::backdrop {
+    background: #0a0e25ae;
+}
+
+h1 {
+    font-size: 23px;
+    color: var(--mark);
+    margin: 4px 0 14px;
+}
+
+.close {
+    float: right;
+    margin-right: -10px;
+    margin-top: -6px;
+}
+
+p {
+    color: var(--quiet);
+    font-weight: 500;
+    margin: 12px 0;
+}
+
+strong {
+    color: var(--ink);
+}
+
+#book button[data-level] {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 15px;
+    color: var(--ink);
+    padding: 12px;
+    margin: 6px 0;
+    text-align: left;
+    background: var(--slot);
+    border-radius: 6px;
+    border: 2px solid var(--outline);
+}
+
+#book button[aria-current=true] {
+    border-color: var(--gold);
+}
+
+#book button[data-level]:hover {
+    background: var(--hover);
+}
+
+#book small {
+    display: block;
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#book b {
+    margin-left: auto;
+    font-size: 20px;
+    color: var(--success);
+}
+
+#book canvas {
+    width: 38px;
+    height: 38px;
+}
+
+#example {
+    width: 100%;
+    background: #18223a;
+    border: 2px solid var(--outline);
+    border-radius: 6px;
+}
+
+#location {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+}
+
+@media (max-height: 780px), (max-width: 990px) {
+    header {
+        height: 56px;
+    }
+
+    #logo {
+        width: 172px;
+    }
+
+    #message {
+        min-height: 40px;
+        margin: 0 5px 8px;
+    }
+
+    #next {
+        height: 30px;
+        margin: 2px 0;
+    }
+
+    #rack {
+        padding: 9px;
+        margin-bottom: 12px;
+        gap: 9px;
+    }
+
+    #tools {
+        gap: 5px;
+    }
+
+    .part {
+        width: clamp(58px, 7.4vw, 75px);
+        height: 67px;
+        font-size: 12px;
+    }
+
+    .part canvas {
+        width: 38px;
+        height: 38px;
+    }
+
+    #actions {
+        padding-left: 8px;
+    }
+
+    #actions button {
+        width: 39px;
+        height: 32px;
+    }
+
+    #start {
+        width: 112px;
+        height: 67px;
+    }
+}
+
+@media (max-width: 950px) {
+    .group {
+        gap: 4px;
+    }
+
+    #mode {
+        font-size: 13px;
+        padding: 0 5px;
+    }
+
+    #mode canvas {
+        display: none;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 820px) {
+    #tools.workshop .part {
+        width: 6.95vw;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 760px) {
+    header {
+        padding: 0 10px;
+        height: 92px;
+        align-items: flex-start;
+    }
+
+    #logo {
+        margin-top: 8px;
+        width: 150px;
+    }
+
+    nav {
+        top: 39px;
+        width: 100%;
+        justify-content: space-between;
+        padding: 0 3vw;
+    }
+
+    #level {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+    }
+
+    #number {
+        font-size: 11px;
+        margin: 0;
+    }
+
+    #rack {
+        width: min(96%, 550px);
+        gap: 6px;
+        padding: 7px;
+    }
+
+    #tools {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        flex: 1;
+        min-width: 0;
+    }
+
+    #tools.workshop {
+        grid-template-columns: repeat(5, minmax(0,1fr));
+    }
+
+    #tools.workshop .part[data-tool=boiler] {
+        grid-row: span 2;
+        height: 100%;
+    }
+
+    .part {
+        width: 100%;
+        height: 59px;
+        font-size: 11px;
+        gap: 0;
+        min-width: 0;
+    }
+
+    .part[data-tool=erase] {
+        margin: 0;
+    }
+
+    .part canvas {
+        width: 34px;
+        height: 34px;
+    }
+
+    #actions {
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        flex-direction: row;
+        border: 0;
+        padding: 0;
+    }
+
+    #actions button {
+        width: 41px;
+        height: 53px;
+    }
+
+    #start {
+        width: 86px;
+        height: 64px;
+        margin-top: 58px;
+        font-size: 16px;
+        gap: 6px;
+    }
+
+    #start canvas {
+        width: 15px;
+        height: 15px;
+    }
+
+    #message {
+        font-size: 12px;
+        padding-left: 8px;
+        gap: 7px;
+        min-height: 55px;
+        margin-bottom: 10px;
+        height: 55px;
+    }
+
+    #score {
+        padding-right: 7px;
+    }
+
+    #next {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 410px) {
+    #logo {
+        width: 126px;
+    }
+
+    #mode {
+        font-size: 12px;
+        padding: 0 3px;
+    }
+
+    #level {
+        display: block;
+    }
+
+    .group {
+        gap: 0;
+    }
+
+    .part {
+        font-size: 10px;
+    }
+
+    #tools {
+        gap: 3px;
+    }
+
+    #actions button {
+        width: 35px;
+        height: 52px;
+    }
+
+    #start {
+        width: 74px;
+        margin-top: 56px;
+        gap: 3px;
+    }
+
+    #message {
+        font-size: 11px;
+        gap: 5px;
+        padding-right: 4px;
+    }
+
+    #next {
+        padding: 0 6px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 365px) {
+    .group .icon {
+        width: 33px;
+    }
+
+    .part canvas {
+        width: 28px;
+        height: 28px;
+    }
+
+    #tools.workshop .part {
+        font-size: 9px;
+        letter-spacing: -.45px;
+    }
+
+    #tools {
+        grid-template-columns: repeat(4,minmax(0,1fr));
+    }
+
+    #logo {
+        width: 110px;
+    }
+}
+
+@media (max-height: 565px) and (orientation: landscape) {
+    body {
+        min-height: 300px;
+    }
+
+    header {
+        height: 43px;
+        padding: 0 2vw;
+        align-items: center;
+    }
+
+    #logo {
+        margin-top: 0;
+        width: 132px;
+    }
+
+    nav {
+        top: auto;
+        width: auto;
+        padding: 0;
+        justify-content: center;
+    }
+
+    #level {
+        display: block;
+        min-width: 120px;
+        font-size: 12px;
+    }
+
+    #tools {
+        display: flex;
+        gap: 3px;
+    }
+
+    #rack {
+        width: auto;
+        max-width: 99%;
+        gap: 5px;
+        padding: 5px;
+        margin-bottom: 5px;
+    }
+
+    .part {
+        width: clamp(36px, 7.6vw, 72px);
+        height: 44px;
+        gap: 0;
+        font-size: 10px;
+    }
+
+    #tools.workshop .part[data-tool=boiler] {
+        height: 44px;
+    }
+
+    .part canvas {
+        width: 26px;
+        height: 26px;
+    }
+
+    #actions {
+        flex-direction: row;
+        position: static;
+        padding: 0;
+    }
+
+    #actions button {
+        width: 32px;
+        height: 42px;
+    }
+
+    #start {
+        margin: 0;
+        height: 44px;
+        width: 77px;
+        font-size: 15px;
+        gap: 2px;
+    }
+
+    #message {
+        min-height: 32px;
+        height: auto;
+        font-size: 12px;
+        margin: 0 4px 3px;
+    }
+
+    #hint {
+        height: 26px;
+    }
+
+    #next {
+        height: 26px;
+        margin: 0;
+        font-size: 12px;
+    }
+}
+
+@media (max-height: 565px) and (orientation: landscape) and (max-width: 690px) {
+    #logo {
+        width: 108px;
+    }
+
+    .group {
+        gap: 0;
+    }
+
+    .icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    nav {
+        gap: 1px;
+    }
+
+    .part {
+        font-size: 9px;
+        letter-spacing: -.25px;
+        width: 7vw;
+    }
+
+    #mode {
+        font-size: 11px;
+    }
+}
+
+@media (max-height: 565px) and (orientation: landscape) and (max-width: 560px) {
+    #mode {
+        display: none;
+    }
+
+    #tools .part {
+        width: calc((100vw - 203px)/8);
+    }
+
+    #tools.workshop .part {
+        width: calc((100vw - 203px)/9);
+    }
+
+    #tools .part span {
+        display: none;
+    }
+
+    .part canvas {
+        width: min(26px, 5.2vw);
+        height: min(26px, 5.2vw);
+    }
+
+    #logo {
+        width: 87px;
+    }
+}
+</style>
+</head>
+<body>
+<template id="sun"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"/></svg></template>
+<template id="moon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"/></svg></template>
+<header>
+    <canvas id="logo" width="114" height="21" aria-label="Pipewood"></canvas>
+    <nav aria-label="Choose a level">
+        <button class="icon" id="previous" aria-label="Previous level"></button>
+        <button id="level" aria-haspopup="dialog" title="Choose a house or open the workshop"><span id="number"></span><span id="name"></span></button>
+        <button class="icon" id="forward" aria-label="Next level"></button>
+    </nav>
+    <div class="group">
+        <button id="mode"><canvas width="16" height="16" aria-hidden="true"></canvas><span>Workshop</span></button>
+        <button class="icon" id="help" aria-label="How to play"></button>
+        <button class="icon" id="sound" aria-label="Sound"></button>
+        <button class="icon" id="theme" aria-label="Theme"></button>
+    </div>
+</header>
+<main>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="stage">
+        <canvas id="board" tabindex="0" role="application" aria-label="Heating system" aria-describedby="location"></canvas>
+        <span id="location" aria-live="polite"></span>
+    </div>
+    <div id="message" role="status">
+        <span id="score"></span>
+        <span id="note"></span>
+        <button class="icon" id="hint" aria-label="Show a hint"></button>
+        <button id="next" hidden>Next level ›</button>
+    </div>
+    <div id="rack">
+        <div id="tools" role="toolbar" aria-label="Plumbing parts"></div>
+        <div id="actions">
+            <button class="icon" id="undo" aria-label="Undo"></button>
+            <button class="icon" id="reset" aria-label="Reset level"></button>
+        </div>
+        <button id="start"><canvas width="14" height="14"></canvas><span>Start</span></button>
+    </div>
+</main>
+<dialog id="book" aria-labelledby="houses">
+    <button class="icon close" aria-label="Close level picker"></button>
+    <h1 id="houses">Choose a house</h1>
+    <div id="choices"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="instructions">
+    <button class="icon close" aria-label="Close help"></button>
+    <h1 id="instructions">Heat the house</h1>
+    <canvas id="example" width="252" height="108" aria-label="Example heating loop with an expansion tank on a tee"></canvas>
+    <p>Make a loop from the boiler’s <strong>red outlet</strong> through the radiators to its <strong>blue inlet</strong>. Attach a tank to a tee. Heat every radiator and cover every floor.</p>
+    <p><strong>Choose a part</strong> and tap a square. Drag Pipe across the board to lay a run with bends. Tap a part to rotate it. Drag a tool onto a part to replace it. Erase or right-click to remove. Bolted fixtures stay put.</p>
+    <p><strong>Start</strong> pumps water. Look for dripping joints. Tap a red valve while running to open or close it. The arrow on a one-way valve must follow the flow. Stop to edit.</p>
+    <p>Use the bulb for a hint. Pick the house name to switch layouts. Workshop lets you build from scratch on two or three floors.</p>
+    <p><strong>Keys</strong> · Numbers pick tools, arrows move, Enter builds or turns, Delete erases, Space starts or stops, Z undoes, Y redoes and H gives a hint.</p>
+</dialog>
+<script>
+'use strict';
+
+const COLS = 10;
+const TILE = 36;
+const LEFT = 58;
+const TOP = 91;
+const BEAM = 8;
+const WIDTH = COLS*TILE + 2*LEFT;
+const EAST = 0;
+const SOUTH = 1;
+const WEST = 2;
+const NORTH = 3;
+const DX = [1, 0, -1, 0];
+const DY = [0, 1, 0, -1];
+const SIDES = ['right', 'down', 'left', 'up'];
+const PARTS = [
+    {value: 'pipe', label: 'Pipe', ports: [EAST, WEST], turns: 2, help: 'Drag a run of pipes or tap to place one.'},
+    {value: 'bend', label: 'Elbow', ports: [EAST, SOUTH], turns: 4, help: 'Turn the flow through a right angle.'},
+    {value: 'tee', label: 'Tee', ports: [EAST, SOUTH, WEST], turns: 4, help: 'Split the flow or connect a tank.'},
+    {value: 'valve', label: 'Valve', ports: [EAST, WEST], turns: 2, help: 'Tap while running to open or close the valve.'},
+    {value: 'check', label: 'One-way', ports: [EAST, WEST], turns: 4, help: 'Water only flows in the arrow direction.'},
+    {value: 'radiator', label: 'Radiator', ports: [EAST, WEST], turns: 2, help: 'Heat a floor with circulating water.'},
+    {value: 'tank', label: 'Tank', ports: [SOUTH], turns: 4, help: 'Connect the expansion tank to a tee.'},
+    {value: 'erase', label: 'Erase', ports: [], turns: 1, help: 'Tap or drag to remove loose parts.'},
+    {value: 'boiler', label: 'Boiler', ports: [NORTH, EAST], turns: 4, help: 'Pump out of red and return to blue.'},
+];
+const PART_BY_KIND = Object.fromEntries(PARTS.map(v => [v.value, v]));
+const LEGEND = {
+    '─': ['pipe', 0], '│': ['pipe', 1],
+    '┌': ['bend', 0], '┐': ['bend', 1], '┘': ['bend', 2], '└': ['bend', 3],
+    '┬': ['tee', 0], '┤': ['tee', 1], '┴': ['tee', 2], '├': ['tee', 3],
+    '→': ['check', 0], '↓': ['check', 1], '←': ['check', 2], '↑': ['check', 3],
+    'H': ['valve', 0], 'V': ['valve', 1],
+    'R': ['radiator', 0], 'o': ['tank', 0], 'B': ['boiler', 0],
+};
+const COTTAGE = [
+    '......o...',
+    '.┌──R─┴─┐.',
+    '.│......│.',
+    '.│......│.',
+    '.│......V.',
+    '.B───R──┘.',
+];
+const LODGE = [
+    '.......o..',
+    '..┌─R──┴┐.',
+    '..│.....│.',
+    '.┌┘.....V.',
+    '.│.┌─R──┘.',
+    '.│.V......',
+    '.│.└────┐.',
+    '.│......↓.',
+    '.B──R─←─┘.',
+];
+const LEVELS = [
+    {
+        name: 'First Frost',
+        task: 'Patch two gaps in a cottage',
+        icon: 'pipe',
+        solution: COTTAGE,
+        gaps: [21, 53],
+    },
+    {
+        name: 'Around the Bend',
+        task: 'Fit elbows and open the valve',
+        icon: 'bend',
+        solution: [
+            '...o......',
+            '.┌─┴──R─┐.',
+            '.│......│.',
+            '.└─┐....│.',
+            '...V....│.',
+            '...B─R──┘.',
+        ],
+        gaps: [11, 13, 28, 31, 56, 58],
+        closed: [43],
+    },
+    {
+        name: 'Split Stream',
+        task: 'Feed two branches with one pump',
+        icon: 'tee',
+        solution: [
+            '......o...',
+            '.┌─→─R┴─┐.',
+            '.│......│.',
+            '.│......│.',
+            '.├─R─H──┤.',
+            '.B────←─┘.',
+        ],
+        gaps: [6, 12, 16, 21, 38, 41, 46, 48, 53],
+        reversed: [13],
+        closed: [45],
+    },
+    {
+        name: 'Deep Freeze',
+        task: 'Heat a three-storey mountain lodge',
+        icon: 'radiator',
+        solution: LODGE,
+        gaps: [7, 12, 15, 16, 17, 18, 22, 28, 31, 32, 43, 44, 47, 48, 51, 63, 65, 66, 68, 71, 85, 88],
+        reversed: [78, 86],
+        closed: [38, 53],
+    },
+    {name: 'Cottage Workshop', task: 'Build freely on two floors', icon: 'boiler', solution: COTTAGE, free: true},
+    {name: 'Lodge Workshop', task: 'Build freely on three floors', icon: 'tank', solution: LODGE, free: true},
+];
+const COLORS = {
+    outline: '#101528',
+    ink: '#22253e',
+    ice: '#8ce4ff',
+    frost: '#e3fcff',
+    fire: '#ff6938',
+    gold: '#ffc257',
+    cream: '#fff1be',
+};
+const BOARD = document.getElementById('board');
+const WORLD = document.getElementById('world');
+const STAGE = document.getElementById('stage');
+const HOUSE = document.createElement('canvas');
+const FOREST = document.createElement('canvas');
+const PIPE_SPRITES = new Map();
+const ROOM_LIGHT = document.createElement('canvas');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const GAME = {
+    level: 0,
+    puzzle: 0,
+    workshop: 4,
+    plans: [],
+    blueprints: [],
+    completed: [],
+    tool: 'pipe',
+    hover: -1,
+    cursor: -1,
+    hint: null,
+    message: '',
+    run: null,
+    stroke: null,
+    sound: true,
+    light: false,
+    audio: null,
+    last: 0,
+    clock: 0,
+    scale: 1,
+    particles: [],
+    snow: [],
+    pop: null,
+    drag: null,
+    old_frame: -1,
+};
+const STEP_TIME = 0.127;
+const STORE_KEY = 'pipewood-house-v1';
+
+main();
+
+function main()
+{
+    GAME.light = document.documentElement.dataset.theme === 'light';
+    for (const level of LEVELS) {
+        const solved = Array.from(level.solution.join(''), tile_from_symbol);
+        const initial = solved.map((tile, index) => tile_initial(level, tile, index));
+        GAME.blueprints.push({solved, initial});
+        GAME.plans.push({tiles: initial.slice(), undo: [], redo: []});
+    }
+    progress_read();
+    controls_setup();
+    refresh_art();
+    level_load(GAME.level);
+    const observer = new ResizeObserver(refresh_size);
+    observer.observe(STAGE);
+    window.addEventListener('resize', refresh_size);
+    document.addEventListener('visibilitychange', function () {
+        GAME.last = 0;
+    });
+    requestAnimationFrame(frame_draw);
+}
+
+function tile_from_symbol(symbol)
+{
+    if (symbol === '.') {
+        return null;
+    }
+    const [kind, turn] = LEGEND[symbol];
+    return make_tile(kind, turn);
+}
+
+function make_tile(kind, turn = 0, locked = false, closed = false)
+{
+    const part = PART_BY_KIND[kind];
+    const rotation = turn % part.turns;
+    const ports = part.ports.map(v => (v + rotation) % 4);
+    return {kind, turn: rotation, ports, locked, closed};
+}
+
+function tile_initial(level, tile, index)
+{
+    if (!tile || level.free || level.gaps.includes(index)) {
+        return null;
+    }
+    const locked = (tile.kind === 'boiler') || (tile.kind === 'radiator');
+    const turn = level.reversed?.includes(index) ? tile.turn + 2 : tile.turn;
+    const closed = Boolean(level.closed?.includes(index));
+    return make_tile(tile.kind, turn, locked, closed);
+}
+
+function plan_of_house()
+{
+    return GAME.plans[GAME.level];
+}
+
+function tiles_of_house()
+{
+    return plan_of_house().tiles;
+}
+
+function floors_of_house()
+{
+    return LEVELS[GAME.level].solution.length/3;
+}
+
+function tools_of_house()
+{
+    return LEVELS[GAME.level].free ? [PARTS[8], ...PARTS.slice(0, 8)] : PARTS.slice(0, 8);
+}
+
+function tile_adjacent(index, side)
+{
+    const x = index % COLS + DX[side];
+    if ((x < 0) || (x >= COLS)) {
+        return -1;
+    }
+    return index + DY[side]*COLS + DX[side];
+}
+
+function tile_side(index, neighbor)
+{
+    return DX.findIndex((offset, side) => tile_adjacent(index, side) === neighbor);
+}
+
+function tile_x(index)
+{
+    return LEFT + index % COLS*TILE + TILE/2;
+}
+
+function tile_y(index)
+{
+    const row = Math.floor(index/COLS);
+    return TOP + row*TILE + Math.floor(row/3)*BEAM + TILE/2;
+}
+
+function tile_at_point(x, y)
+{
+    const col = Math.floor((x - LEFT)/TILE);
+    const floor = Math.floor((y - TOP)/(3*TILE + BEAM));
+    const row = Math.floor((y - TOP) % (3*TILE + BEAM)/TILE);
+    if ((col < 0) || (col >= COLS) || (row >= 3) || (floor < 0) || (floor >= floors_of_house())) {
+        return -1;
+    }
+    return (3*floor + row)*COLS + col;
+}
+
+function tile_match(tiles, index, side)
+{
+    const next = tiles[tile_adjacent(index, side)];
+    return Boolean(next && next.ports.includes((side + 2) % 4));
+}
+
+function tile_fitted(tiles, index, kind, required = [])
+{
+    let best = -Infinity;
+    let out = null;
+
+    const part = PART_BY_KIND[kind];
+    for (let turn = 0; turn < part.turns; ++turn) {
+        const tile = make_tile(kind, turn);
+        if (!required.every(v => tile.ports.includes(v))) {
+            continue;
+        }
+        let score = 0;
+        for (const side of tile.ports) {
+            const other = tile_adjacent(index, side);
+            if ((other < 0) || (other >= tiles.length)) {
+                score -= 4;
+            }
+            else if (tile_match(tiles, index, side)) {
+                score += 8;
+            }
+            else if (tiles[other]) {
+                // A tank placed before its tee should face the run it will join.
+                const branch = (kind === 'tank') && ['pipe', 'bend'].includes(tiles[other].kind);
+                score += branch ? 2 : -2;
+            }
+        }
+        if (score > best) {
+            best = score;
+            out = tile;
+        }
+    }
+    return out;
+}
+
+function is_same_part(tile, target)
+{
+    if (!tile || !target) {
+        return tile === target;
+    }
+    return (tile.kind === target.kind) && (tile.turn === target.turn);
+}
+
+function is_same_plan(tiles, other)
+{
+    return tiles.every((tile, index) => is_same_part(tile, other[index]) && (tile?.closed === other[index]?.closed));
+}
+
+function progress_read()
+{
+    let data;
+    try {
+        data = JSON.parse(localStorage.getItem(STORE_KEY));
+    }
+    catch {
+        return;
+    }
+    if (!data) {
+        return;
+    }
+    GAME.sound = data.sound !== false;
+    if (Number.isInteger(data.level) && LEVELS[data.level]) {
+        GAME.level = data.level;
+    }
+    if (Number.isInteger(data.puzzle) && (data.puzzle >= 0) && (data.puzzle < 4)) {
+        GAME.puzzle = data.puzzle;
+    }
+    if (Number.isInteger(data.workshop) && LEVELS[data.workshop]?.free) {
+        GAME.workshop = data.workshop;
+    }
+    if (Array.isArray(data.completed)) {
+        GAME.completed = data.completed.filter(v => Number.isInteger(v) && LEVELS[v]);
+    }
+    if (!Array.isArray(data.plans)) {
+        return;
+    }
+    for (let i = 0; i < GAME.plans.length; ++i) {
+        const saved = data.plans[i];
+        const initial = GAME.blueprints[i].initial;
+        if (Array.isArray(saved) && (saved.length === initial.length) && saved.every(is_saved_part)) {
+            const tiles = saved.map(function (value, index) {
+                if (initial[index]?.locked) {
+                    return initial[index];
+                }
+                if (!value) {
+                    return null;
+                }
+                return make_tile(value[0], value[1], false, value[2]);
+            });
+            if (tiles.filter(v => v?.kind === 'boiler').length <= 1) {
+                GAME.plans[i].tiles = tiles;
+            }
+        }
+    }
+}
+
+function is_saved_part(value)
+{
+    if (value === null) {
+        return true;
+    }
+    if (!Array.isArray(value) || (value.length !== 3)) {
+        return false;
+    }
+    const [kind, turn, closed] = value;
+    const part = PARTS.find(v => v.value === kind);
+    return part && (kind !== 'erase') && Number.isInteger(turn) && (turn >= 0) && (turn < part.turns)
+        && ((closed === false) || ((kind === 'valve') && (closed === true)));
+}
+
+function progress_save()
+{
+    const plans = GAME.plans.map(v => v.tiles.map(vv => vv && [vv.kind, vv.turn, vv.closed]));
+    const data = {level: GAME.level, puzzle: GAME.puzzle, workshop: GAME.workshop, completed: GAME.completed, sound: GAME.sound, plans};
+    try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    }
+    catch {
+        // Private file viewers can deny storage. The in-memory plans remain playable.
+    }
+}
+
+function level_load(index)
+{
+    if (!LEVELS[index]) {
+        return;
+    }
+    stroke_cancel();
+    GAME.level = index;
+    if (LEVELS[index].free) {
+        GAME.workshop = index;
+    }
+    else {
+        GAME.puzzle = index;
+    }
+    GAME.run = null;
+    GAME.hint = null;
+    GAME.cursor = -1;
+    GAME.hover = -1;
+    GAME.message = '';
+    GAME.pop = null;
+    GAME.particles = [];
+    GAME.tool = tiles_of_house().some(v => v?.kind === 'boiler') ? 'pipe' : 'boiler';
+    refresh_tools();
+    refresh_size();
+    refresh();
+    progress_save();
+}
+
+function plan_replace(tiles, index = -1)
+{
+    const plan = plan_of_house();
+    if (is_same_plan(tiles, plan.tiles)) {
+        return;
+    }
+    plan_record(plan, tiles);
+    plan_changed(index);
+}
+
+function plan_record(plan, tiles)
+{
+    plan.undo.push(plan.tiles);
+    if (plan.undo.length > 120) {
+        plan.undo.shift();
+    }
+    plan.redo = [];
+    plan.tiles = tiles;
+}
+
+function plan_changed(index)
+{
+    GAME.hint = null;
+    GAME.message = '';
+    GAME.pop = (index >= 0) ? {index, time: GAME.clock} : null;
+    if ((GAME.tool === 'boiler') && tiles_of_house().some(v => v?.kind === 'boiler')) {
+        GAME.tool = 'pipe';
+    }
+    sound_play('place');
+    refresh();
+    progress_save();
+}
+
+function plan_undo(redo = false)
+{
+    if (GAME.run) {
+        return;
+    }
+    stroke_cancel();
+    const plan = plan_of_house();
+    const stack = redo ? plan.redo : plan.undo;
+    if (stack.length) {
+        const previous = redo ? plan.undo : plan.redo;
+        previous.push(plan.tiles);
+        plan.tiles = stack.pop();
+        plan_changed(-1);
+    }
+}
+
+function plan_reset()
+{
+    if (GAME.run) {
+        return;
+    }
+    stroke_cancel();
+    plan_replace(GAME.blueprints[GAME.level].initial.slice());
+    GAME.tool = LEVELS[GAME.level].free ? 'boiler' : 'pipe';
+    GAME.hint = null;
+    GAME.message = '';
+    refresh();
+}
+
+function controls_setup()
+{
+    document.getElementById('previous').onclick = () => level_load(GAME.level - 1);
+    document.getElementById('forward').onclick = () => level_load(GAME.level + 1);
+    document.getElementById('level').onclick = click_picker;
+    document.getElementById('mode').onclick = () => level_load(LEVELS[GAME.level].free ? GAME.puzzle : GAME.workshop);
+    document.getElementById('help').onclick = () => document.getElementById('guide').showModal();
+    document.getElementById('start').onclick = click_start;
+    document.getElementById('next').onclick = () => level_load(GAME.level + 1);
+    document.getElementById('undo').onclick = () => plan_undo();
+    document.getElementById('reset').onclick = plan_reset;
+    document.getElementById('hint').onclick = click_hint;
+    document.getElementById('theme').onclick = click_theme;
+    document.getElementById('sound').onclick = click_sound;
+    for (const dialog of document.querySelectorAll('dialog')) {
+        dialog.querySelector('.close').onclick = () => dialog.close();
+        dialog.onclick = function (event) {
+            const bounds = dialog.getBoundingClientRect();
+            if ((event.target === dialog) && !is_inside(bounds, event)) {
+                dialog.close();
+            }
+        };
+    }
+    for (const button of document.querySelectorAll('.icon')) {
+        button.title = button.getAttribute('aria-label');
+    }
+    BOARD.addEventListener('contextmenu', v => v.preventDefault());
+    BOARD.addEventListener('pointerdown', stroke_begin);
+    BOARD.addEventListener('pointermove', stroke_move);
+    BOARD.addEventListener('pointerup', stroke_end);
+    BOARD.addEventListener('pointercancel', stroke_cancel);
+    BOARD.addEventListener('lostpointercapture', stroke_cancel);
+    BOARD.addEventListener('pointerleave', function () {
+        GAME.hover = -1;
+    });
+    BOARD.addEventListener('focus', function () {
+        if (!GAME.stroke && (GAME.cursor < 0)) {
+            cursor_move(0);
+        }
+    });
+    BOARD.addEventListener('blur', function () {
+        GAME.cursor = -1;
+        BOARD.removeAttribute('data-keyboard');
+    });
+    document.addEventListener('keydown', key_press);
+}
+
+function is_inside(rect, event)
+{
+    return (event.clientX >= rect.left) && (event.clientX < rect.right)
+        && (event.clientY >= rect.top) && (event.clientY < rect.bottom);
+}
+
+function tile_from_pointer(event)
+{
+    const bounds = BOARD.getBoundingClientRect();
+    const x = (event.clientX - bounds.left)*BOARD.width/bounds.width;
+    const y = (event.clientY - bounds.top)*BOARD.height/bounds.height;
+    return tile_at_point(x, y);
+}
+
+function tool_grab(event)
+{
+    if (!event.isPrimary || (event.button !== 0) || GAME.run || GAME.stroke) {
+        return;
+    }
+    const button = event.currentTarget;
+    button.setPointerCapture(event.pointerId);
+    GAME.drag = {pointer: event.pointerId, kind: button.dataset.tool};
+}
+
+function tool_move(event)
+{
+    if (GAME.drag?.pointer === event.pointerId) {
+        GAME.hover = tile_from_pointer(event);
+        GAME.cursor = -1;
+    }
+}
+
+function tool_drop(event)
+{
+    if (GAME.drag?.pointer === event.pointerId) {
+        const kind = GAME.drag.kind;
+        GAME.drag = null;
+        GAME.hover = -1;
+        const index = tile_from_pointer(event);
+        if (index >= 0) {
+            tile_use(index, kind, true);
+        }
+    }
+}
+
+function click_tool(event)
+{
+    // A captured pointer also fires click on its tool after a drop on the board.
+    if (!event.detail || is_inside(event.currentTarget.getBoundingClientRect(), event)) {
+        tool_select(event.currentTarget.dataset.tool);
+    }
+}
+
+function stroke_begin(event)
+{
+    if (!event.isPrimary || GAME.stroke || GAME.drag || ![0, 2].includes(event.button)) {
+        return;
+    }
+    const index = tile_from_pointer(event);
+    if (index < 0) {
+        return;
+    }
+    event.preventDefault();
+    GAME.hover = index;
+    GAME.cursor = -1;
+    BOARD.removeAttribute('data-keyboard');
+    GAME.stroke = {
+        pointer: event.pointerId,
+        tool: (event.button === 2) ? 'erase' : GAME.tool,
+        path: [index],
+        preview: null,
+    };
+    BOARD.focus({preventScroll: true});
+    BOARD.setPointerCapture(event.pointerId);
+}
+
+function stroke_move(event)
+{
+    if (!event.isPrimary) {
+        return;
+    }
+    const index = tile_from_pointer(event);
+    const stroke = GAME.stroke;
+    const tile = tiles_of_house()[index];
+    GAME.hover = index;
+    BOARD.style.cursor = (index < 0) ? 'default' : (tile || GAME.run) ? 'pointer' : 'crosshair';
+    if (!stroke || GAME.run || (index < 0) || (stroke.pointer !== event.pointerId)) {
+        return;
+    }
+    if ((stroke.tool !== 'pipe') && (stroke.tool !== 'erase')) {
+        return;
+    }
+
+    // Fill in skipped squares on fast swipes. Retracing the stroke peels it back.
+    const path = stroke.path;
+    let previous = path.at(-1);
+    while (previous !== index) {
+        const dx = index % COLS - previous % COLS;
+        const dy = Math.floor(index/COLS) - Math.floor(previous/COLS);
+        const offset = (Math.abs(dx) > Math.abs(dy)) ? Math.sign(dx) : COLS*Math.sign(dy);
+        previous += offset;
+        const existing = path.indexOf(previous);
+        if ((existing < 0) || ((existing === 0) && (path.length > 3))) {
+            path.push(previous);
+        }
+        else {
+            path.length = existing + 1;
+        }
+    }
+    stroke.preview = (path.length > 1) ? tiles_from_stroke(stroke) : null;
+}
+
+function tiles_from_stroke(stroke)
+{
+    const out = tiles_of_house().slice();
+    const path = stroke.path;
+    const loop = path[0] === path.at(-1);
+    const length = path.length - (loop ? 1 : 0);
+    for (let i = 0; i < length; ++i) {
+        const index = path[i];
+        if (out[index]?.locked) {
+            continue;
+        }
+        if (stroke.tool === 'erase') {
+            out[index] = null;
+            continue;
+        }
+
+        const required = [];
+        if (loop || (i > 0)) {
+            required.push(tile_side(index, path[(i + length - 1) % length]));
+        }
+        if (i < path.length - 1) {
+            required.push(tile_side(index, path[i + 1]));
+        }
+        const current = out[index];
+        if (current && !['pipe', 'bend', 'tee'].includes(current.kind)) {
+            continue;
+        }
+        // A drag can leave an existing pipe as a branch, but never erase a fitting.
+        for (let side = 0; side < 4; ++side) {
+            if ((required.length < 3) && !required.includes(side) && tile_match(out, index, side)) {
+                const other = tile_adjacent(index, side);
+                if (!path.includes(other)) {
+                    required.push(side);
+                }
+            }
+        }
+        if (current && required.every(v => current.ports.includes(v))) {
+            continue;
+        }
+        let kind = 'pipe';
+        if (required.length === 3) {
+            kind = 'tee';
+        }
+        else if ((required.length === 2) && (Math.abs(required[1] - required[0]) !== 2)) {
+            kind = 'bend';
+        }
+        out[index] = tile_fitted(out, index, kind, required);
+    }
+    return out;
+}
+
+function stroke_end(event)
+{
+    const stroke = GAME.stroke;
+    if (!stroke || (stroke.pointer !== event.pointerId)) {
+        return;
+    }
+    stroke_move(event);
+    const index = tile_from_pointer(event);
+    stroke_cancel();
+    if (stroke.preview) {
+        plan_replace(stroke.preview, stroke.path.at(-1));
+    }
+    else if (index === stroke.path[0]) {
+        tile_use(index, stroke.tool);
+    }
+    if (event.pointerType === 'touch') {
+        GAME.hover = -1;
+    }
+}
+
+function stroke_cancel()
+{
+    GAME.drag = null;
+    const stroke = GAME.stroke;
+    GAME.stroke = null;
+    if (stroke && BOARD.hasPointerCapture(stroke.pointer)) {
+        BOARD.releasePointerCapture(stroke.pointer);
+    }
+}
+
+function tile_use(index, tool, replace = false)
+{
+    const tiles = tiles_of_house();
+    const tile = tiles[index];
+    if ((index < 0) || (index >= tiles.length)) {
+        return;
+    }
+    if (GAME.run) {
+        if (tile?.kind === 'valve') {
+            valve_toggle(index);
+        }
+        return;
+    }
+    if (tile?.locked) {
+        GAME.message = (tile.kind === 'boiler') ? 'Fixed boiler. Red sends water out, blue takes it back.' : 'Fixed radiator. Connect both sides to the loop.';
+        refresh();
+        return;
+    }
+    const next = tiles.slice();
+    if (tool === 'erase') {
+        next[index] = null;
+    }
+    else if (tile && !replace) {
+        next[index] = make_tile(tile.kind, tile.turn + 1, false, tile.closed);
+    }
+    else if (tool !== 'rotate') {
+        if (tool === 'boiler') {
+            const boiler = tiles.findIndex(v => v?.kind === 'boiler');
+            if (boiler >= 0) {
+                next[boiler] = null;
+            }
+        }
+        next[index] = tile_fitted(next, index, tool);
+    }
+    plan_replace(next, index);
+}
+
+function tool_select(kind)
+{
+    if (!GAME.run) {
+        stroke_cancel();
+        GAME.tool = kind;
+        GAME.hint = null;
+        GAME.message = ((kind === 'boiler') && tiles_of_house().some(v => v?.kind === 'boiler'))
+            ? 'Tap an empty square to move the boiler.' : PART_BY_KIND[kind].help;
+        refresh();
+        sound_play('tool');
+    }
+}
+
+function cursor_move(index)
+{
+    GAME.cursor = index;
+    GAME.hover = -1;
+    BOARD.setAttribute('data-keyboard', '');
+    BOARD.focus({preventScroll: true});
+    refresh_cursor();
+}
+
+function key_press(event)
+{
+    if (document.querySelector('dialog[open]') || event.altKey || GAME.stroke || GAME.drag) {
+        return;
+    }
+    const key = event.key.toLowerCase();
+    const tools = tools_of_house();
+    const focused = document.activeElement === BOARD;
+    if (event.ctrlKey || event.metaKey) {
+        if (key === 'z') {
+            event.preventDefault();
+            plan_undo(event.shiftKey);
+        }
+        return;
+    }
+    if ((key === ' ') && (focused || (document.activeElement === document.body))) {
+        event.preventDefault();
+        if (!event.repeat) {
+            click_start();
+        }
+    }
+    else if (key === 'z') {
+        plan_undo(event.shiftKey);
+    }
+    else if (key === 'y') {
+        plan_undo(true);
+    }
+    else if (key === 'h') {
+        click_hint();
+    }
+    else if ((key >= '1') && (key <= '9') && tools[Number(key) - 1]) {
+        tool_select(tools[Number(key) - 1].value);
+        if (!focused) {
+            cursor_move(Math.max(0, GAME.cursor));
+        }
+    }
+    else if (key.startsWith('arrow')) {
+        event.preventDefault();
+        const side = ['arrowright', 'arrowdown', 'arrowleft', 'arrowup'].indexOf(key);
+        const target = (GAME.cursor < 0) ? 0 : tile_adjacent(GAME.cursor, side);
+        if ((target >= 0) && (target < tiles_of_house().length)) {
+            cursor_move(target);
+        }
+    }
+    else if (focused && (key === 'escape')) {
+        GAME.hint = null;
+        GAME.message = '';
+        refresh();
+    }
+    else if (focused && ['enter', 'r', 'delete', 'backspace'].includes(key)) {
+        event.preventDefault();
+        if (GAME.cursor < 0) {
+            cursor_move(Math.max(0, GAME.hover));
+        }
+        const tool = (key === 'enter') ? GAME.tool : (key === 'r') ? 'rotate' : 'erase';
+        tile_use(GAME.cursor, tool);
+    }
+}
+
+function click_picker()
+{
+    const choices = document.getElementById('choices');
+    choices.replaceChildren();
+    for (const [index, level] of LEVELS.entries()) {
+        const button = document.createElement('button');
+        const canvas = make_canvas(TILE, TILE);
+        const text = document.createElement('span');
+        const detail = document.createElement('small');
+        const badge = document.createElement('b');
+        button.dataset.level = index;
+        button.setAttribute('aria-current', index === GAME.level);
+        part_draw(canvas.getContext('2d'), make_tile(level.icon), TILE/2, TILE/2);
+        text.textContent = level.name;
+        detail.textContent = level.task;
+        text.append(detail);
+        if (GAME.completed.includes(index)) {
+            badge.textContent = '✓';
+            badge.setAttribute('aria-label', 'Completed');
+        }
+        button.append(canvas, text, badge);
+        button.onclick = function () {
+            document.getElementById('book').close();
+            level_load(index);
+        };
+        choices.append(button);
+    }
+    document.getElementById('book').showModal();
+}
+
+function click_theme()
+{
+    GAME.light = !GAME.light;
+    const theme = GAME.light ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    try {
+        localStorage.setItem('pipewood-theme', theme);
+    }
+    catch {
+        // The theme still works for this session when storage is unavailable.
+    }
+    refresh_art();
+    refresh_size();
+    refresh();
+}
+
+function click_sound()
+{
+    GAME.sound = !GAME.sound;
+    progress_save();
+    sound_play('tool');
+    refresh_art();
+}
+
+function click_hint()
+{
+    if (GAME.run) {
+        return;
+    }
+    const suggestion = hint_of_house();
+    GAME.hint = suggestion;
+    GAME.message = suggestion.text;
+    GAME.tool = suggestion.kind || ((GAME.tool === 'erase') ? 'pipe' : GAME.tool);
+    GAME.hover = -1;
+    if ((GAME.cursor >= 0) && (suggestion.index >= 0)) {
+        cursor_move(suggestion.index);
+    }
+    refresh();
+    sound_play('tool');
+}
+
+function hint_of_house()
+{
+    const tiles = tiles_of_house();
+    const solved = GAME.blueprints[GAME.level].solved;
+    const boiler = tiles.findIndex(v => v?.kind === 'boiler');
+    if (boiler < 0) {
+        return {index: solved.findIndex(v => v?.kind === 'boiler'), kind: 'boiler', text: 'Try the boiler here. Red out, blue back.'};
+    }
+    const model = system_solve(tiles);
+    if (model.valid) {
+        return {index: -1, text: 'All connected. Press Start to heat the house.'};
+    }
+    if (LEVELS[GAME.level].free && tiles.some((tile, index) => tile && (tile.kind !== solved[index]?.kind))) {
+        if (model.gaps.length) {
+            const gap = model.gaps[0];
+            const other = tile_adjacent(gap.index, gap.side);
+            if ((other >= 0) && (other < tiles.length) && !tiles[other]) {
+                return {index: other, text: 'Extend this open end toward the return.'};
+            }
+            return {index: gap.index, text: 'This end is blocked. Turn or replace the part.'};
+        }
+        if (model.closed.length) {
+            return {index: model.closed[0], text: 'Press Start, then tap this valve to open it.'};
+        }
+        return {index: model.issue, text: model.reason.replace('Stop and turn', 'Turn')};
+    }
+
+    for (const [index, target] of solved.entries()) {
+        const tile = tiles[index];
+        if (is_same_part(tile, target)) {
+            continue;
+        }
+        if (tile) {
+            if (tile.kind !== target?.kind) {
+                return {index, kind: 'erase', text: 'Erase this part to try a different route.'};
+            }
+            return {index, text: 'Tap this part to turn it clockwise.'};
+        }
+        const name = PART_BY_KIND[target.kind].label.toLowerCase();
+        const article = (name === 'elbow') ? 'an' : 'a';
+        return {index, kind: target.kind, text: `Place ${article} ${name} in the highlighted square.`};
+    }
+    if (model.closed.length) {
+        return {index: model.closed[0], text: 'Press Start, then tap this valve to open it.'};
+    }
+    return {index: model.issue, text: model.reason};
+}
+
+function refresh()
+{
+    const level = LEVELS[GAME.level];
+    const plan = plan_of_house();
+    const run = GAME.run;
+    const won = Boolean(run && run.won);
+    const free = Boolean(level.free);
+    const boiler = plan.tiles.some(v => v?.kind === 'boiler');
+    const radiators = plan.tiles.filter(v => v?.kind === 'radiator').length;
+    const required = Math.max(radiators, floors_of_house());
+    const warm = run ? run.warm : 0;
+    const start = document.getElementById('start');
+    const number = document.getElementById('number');
+    const message = document.getElementById('message');
+    const hint = document.getElementById('hint');
+    const score = document.getElementById('score');
+    const note = document.getElementById('note');
+    const next = document.getElementById('next');
+    const undo = document.getElementById('undo');
+    const reset = document.getElementById('reset');
+
+    const label = free ? 'FREE BUILD' : format_level(GAME.level);
+    number.textContent = GAME.completed.includes(GAME.level) ? `✓ ${label}` : label;
+    const mode = document.getElementById('mode');
+    mode.querySelector('span').textContent = free ? 'Puzzles' : 'Workshop';
+    mode.title = free ? 'Return to the puzzles' : 'Build a heating system from scratch';
+    symbol_draw(mode.querySelector('canvas'), free ? 'puzzles' : 'workshop', GAME.light ? '#a44d0a' : COLORS.gold);
+    document.getElementById('name').textContent = level.name;
+    document.getElementById('previous').disabled = GAME.level === 0;
+    document.getElementById('forward').disabled = GAME.level === LEVELS.length - 1;
+    for (const button of document.querySelectorAll('#tools button')) {
+        button.disabled = Boolean(run);
+        button.setAttribute('aria-pressed', GAME.tool === button.dataset.tool);
+        if ((button.dataset.tool === 'boiler') && free) {
+            button.lastElementChild.textContent = boiler ? 'Move' : 'Boiler';
+            button.title = boiler ? 'Move the boiler to an empty square' : 'Place the boiler';
+        }
+    }
+    start.disabled = !boiler;
+    start.title = run ? 'Stop to rebuild (Space)' : boiler ? 'Run the boiler (Space)' : 'Place the boiler first';
+    start.classList.toggle('running', Boolean(run));
+    start.querySelector('span').textContent = run ? 'Stop' : 'Start';
+    symbol_draw(start.querySelector('canvas'), run ? 'stop' : 'play', '#372438');
+    hint.hidden = Boolean(run);
+    next.hidden = !won || free;
+    next.textContent = (GAME.level === 3) ? 'Workshop ›' : 'Next level ›';
+    undo.disabled = Boolean(run) || !plan.undo.length;
+    reset.disabled = Boolean(run) || is_same_plan(plan.tiles, GAME.blueprints[GAME.level].initial);
+    message.dataset.state = won ? 'won' : run?.alarm ? 'alarm' : 'normal';
+    score.textContent = format_score(warm, required);
+    note.textContent = run ? run.note : GAME.message || format_goal(plan.tiles, level);
+    refresh_cursor();
+}
+
+function refresh_cursor()
+{
+    if (GAME.cursor < 0) {
+        return;
+    }
+    const index = GAME.cursor;
+    const tile = tiles_of_house()[index];
+    const location = document.getElementById('location');
+    const label = tile ? format_part(tile) : 'empty';
+    location.textContent = `Column ${index % COLS + 1}, row ${Math.floor(index/COLS) + 1}, ${label}. Tool ${PART_BY_KIND[GAME.tool].label}.`;
+}
+
+function refresh_tools()
+{
+    const tools = document.getElementById('tools');
+    tools.classList.toggle('workshop', Boolean(LEVELS[GAME.level].free));
+    tools.replaceChildren();
+    for (const [index, part] of tools_of_house().entries()) {
+        const button = document.createElement('button');
+        const canvas = make_canvas(TILE, TILE);
+        const label = document.createElement('span');
+        part_draw(canvas.getContext('2d'), make_tile(part.value), TILE/2, TILE/2);
+        label.textContent = part.label;
+        button.className = 'part';
+        button.setAttribute('aria-label', part.label);
+        button.dataset.tool = part.value;
+        button.setAttribute('aria-keyshortcuts', index + 1);
+        button.title = `${index + 1} · ${part.help}`;
+        button.append(canvas, label);
+        button.onclick = click_tool;
+        button.addEventListener('pointerdown', tool_grab);
+        button.addEventListener('pointermove', tool_move);
+        button.addEventListener('pointerup', tool_drop);
+        button.addEventListener('pointercancel', stroke_cancel);
+        tools.append(button);
+    }
+}
+
+function refresh_art()
+{
+    const theme = document.getElementById('theme');
+    const sound = document.getElementById('sound');
+    theme.title = GAME.light ? 'Light theme · switch to dark' : 'Dark theme · switch to light';
+    theme.setAttribute('aria-label', theme.title);
+    theme.replaceChildren(document.getElementById(GAME.light ? 'sun' : 'moon').content.cloneNode(true));
+    sound.title = GAME.sound ? 'Mute sound effects' : 'Enable sound effects';
+    sound.setAttribute('aria-pressed', GAME.sound);
+    sound.setAttribute('aria-label', sound.title);
+    for (const button of document.querySelectorAll('.icon')) {
+        if (button === theme) {
+            continue;
+        }
+        const canvas = make_canvas(16, 16);
+        const name = button.id || 'close';
+        const color = (name === 'hint') ? (GAME.light ? '#ad600e' : '#ffce64') : (GAME.light ? '#334361' : '#f3ecdc');
+        symbol_draw(canvas, name, color);
+        button.replaceChildren(canvas);
+    }
+    logo_draw();
+    example_draw();
+}
+
+function refresh_size()
+{
+    const width = STAGE.clientWidth;
+    const height = STAGE.clientHeight;
+    const floors = floors_of_house();
+    const rows = floors*3;
+    const board_height = TOP + rows*TILE + (floors - 1)*BEAM + 25;
+    const portrait = width < height;
+    const visible_width = portrait ? 452 : WIDTH;
+    const scale = Math.min((width - 4)/visible_width, (height - 3)/board_height);
+    if (scale <= 0) {
+        return;
+    }
+    GAME.scale = scale;
+    BOARD.width = WIDTH;
+    BOARD.height = board_height;
+    BOARD.style.width = `${Math.round(WIDTH*scale)}px`;
+    BOARD.style.height = `${Math.round(board_height*scale)}px`;
+    BOARD.setAttribute('aria-label', `House. 10 columns, ${rows} rows. Arrows move, Enter builds or rotates, Delete removes.`);
+    WORLD.width = Math.ceil(WORLD.clientWidth/scale);
+    WORLD.height = Math.ceil(WORLD.clientHeight/scale);
+    FOREST.width = WORLD.width;
+    FOREST.height = WORLD.height;
+    HOUSE.width = WIDTH;
+    HOUSE.height = board_height;
+    ROOM_LIGHT.width = WIDTH;
+    ROOM_LIGHT.height = 3*TILE;
+    room_light_draw(ROOM_LIGHT.getContext('2d'));
+    const ground = Math.round((height/scale + board_height)/2) - 14;
+    landscape_draw(FOREST.getContext('2d'), WORLD.width, WORLD.height, ground);
+    house_draw(HOUSE.getContext('2d'), floors);
+    GAME.old_frame = -1;
+    refresh_scene();
+}
+
+function refresh_scene()
+{
+    const world = WORLD.getContext('2d');
+    const board = BOARD.getContext('2d');
+    world.drawImage(FOREST, 0, 0);
+    snow_draw(world);
+    board.clearRect(0, 0, WIDTH, BOARD.height);
+    board.drawImage(HOUSE, 0, 0);
+    board_draw(board);
+}
+
+function format_level(index)
+{
+    return `LEVEL ${String(index + 1).padStart(2, '0')} / 04`;
+}
+
+function format_part(tile)
+{
+    const label = PART_BY_KIND[tile.kind].label;
+    const fixed = tile.locked ? 'fixed ' : '';
+    const ports = tile.ports.map(v => SIDES[v]).join(' and ');
+    if (tile.kind === 'valve') {
+        return `${tile.closed ? 'closed' : 'open'} valve, ${ports}`;
+    }
+    if (tile.kind === 'check') {
+        return `one-way valve pointing ${SIDES[tile.turn]}`;
+    }
+    return `${fixed}${label}, ${ports}`;
+}
+
+function format_score(warm, required)
+{
+    return `${warm}/${required} warm`;
+}
+
+function format_goal(tiles, level)
+{
+    if (!tiles.some(v => v?.kind === 'boiler')) {
+        return 'Place a boiler to begin. The bulb suggests a layout.';
+    }
+    if ((GAME.level === 0) && level.gaps.some(v => !tiles[v])) {
+        const both = level.gaps.every(v => !tiles[v]);
+        return both ? 'Place a pipe in each glowing gap.' : 'Fill the last gap with a pipe.';
+    }
+    const model = system_solve(tiles);
+    if (model.valid) {
+        return 'Loop complete! Press Start to heat the house.';
+    }
+    if (!model.gaps.length && model.closed.length) {
+        return 'Press Start, then tap a closed valve to open it.';
+    }
+    if (level.free) {
+        return 'Build a loop with a tank and a radiator on each floor.';
+    }
+    if (GAME.level === 1) {
+        return 'Connect the bends and fit a tee below the tank.';
+    }
+    if (GAME.level === 2) {
+        return 'Branch with tees. Check the one-way arrow.';
+    }
+    if (GAME.level === 3) {
+        return 'Route water through all three floors.';
+    }
+    return 'Connect the red outlet back to the blue inlet.';
+}
+
+function sound_play(kind)
+{
+    if (!GAME.sound || !window.AudioContext) {
+        return;
+    }
+    if (!GAME.audio) {
+        try {
+            GAME.audio = new AudioContext();
+        }
+        catch {
+            GAME.sound = false;
+            refresh_art();
+            return;
+        }
+    }
+    const audio = GAME.audio;
+    if (audio.state === 'suspended') {
+        audio.resume();
+    }
+    const time = audio.currentTime;
+    const water = (kind === 'start') || (kind === 'stop') || (kind === 'valve');
+    const duration = water ? 0.36 : 0.12;
+    const count = Math.floor(duration*audio.sampleRate);
+    const buffer = audio.createBuffer(1, count, audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    const source = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    for (let i = 0; i < count; ++i) {
+        samples[i] = Math.random()*2 - 1;
+    }
+    filter.type = 'bandpass';
+    filter.Q.value = water ? 2 : 9;
+    const frequency = (kind === 'tool') ? 2450 : water ? 390 : 1350;
+    filter.frequency.setValueAtTime(frequency, time);
+    filter.frequency.exponentialRampToValueAtTime((kind === 'start') ? 1620 : 280, time + duration);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.exponentialRampToValueAtTime(water ? 0.18 : 0.52, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+    source.buffer = buffer;
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start();
+}
+
+function frame_draw(now)
+{
+    const elapsed = GAME.last ? Math.min(0.1, (now - GAME.last)/1000) : 0;
+    GAME.last = now;
+    GAME.clock += elapsed;
+    if (GAME.run) {
+        system_step(elapsed);
+    }
+    const tick = Math.floor(GAME.clock*(GAME.run ? 30 : 18));
+    if (tick !== GAME.old_frame) {
+        refresh_scene();
+        GAME.old_frame = tick;
+    }
+    requestAnimationFrame(frame_draw);
+}
+
+function make_canvas(width, height)
+{
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = height;
+    out.setAttribute('aria-hidden', 'true');
+    return out;
+}
+
+function make_random(seed)
+{
+    return function (low, high) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return low + Math.floor(seed/4294967296*(high - low + 1));
+    };
+}
+
+function rect(ctx, color, x, y, width = 1, height = 1)
+{
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+}
+
+function disc(ctx, color, x, y, radius)
+{
+    for (let dy = -radius; dy <= radius; ++dy) {
+        const half = Math.floor(Math.sqrt((radius + 0.35)**2 - dy**2));
+        rect(ctx, color, x - half, y + dy, 2*half + 1, 1);
+    }
+}
+
+function glow(ctx, color, x, y, radius)
+{
+    const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, color);
+    light.addColorStop(1, `${color.slice(0, 7)}00`);
+    rect(ctx, light, x - radius, y - radius, 2*radius, 2*radius);
+}
+
+function line_draw(ctx, color, x, y, x2, y2, thickness = 1)
+{
+    const steps = Math.max(1, Math.abs(x2 - x), Math.abs(y2 - y));
+    for (let i = 0; i <= steps; ++i) {
+        const dx = x + (x2 - x)*i/steps;
+        const dy = y + (y2 - y)*i/steps;
+        rect(ctx, color, dx, dy, thickness, thickness);
+    }
+}
+
+function bitmap_draw(ctx, rows, palette, x, y, size = 1)
+{
+    for (let i = 0; i < rows.length; ++i) {
+        const row = rows[i];
+        for (let j = 0; j < row.length; ++j) {
+            const color = palette[row[j]];
+            if (color) {
+                rect(ctx, color, x + j*size, y + i*size, size, size);
+            }
+        }
+    }
+}
+
+function symbol_draw(canvas, name, color)
+{
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    switch (name) {
+    case 'workshop':
+        line_draw(ctx, color, 1, 12, 9, 4, 3);
+        line_draw(ctx, color, 3, 12, 10, 5, 2);
+        disc(ctx, color, 11, 5, 4);
+        ctx.globalCompositeOperation = 'destination-out';
+        line_draw(ctx, color, 10, 2, 12, 4, 2);
+        rect(ctx, color, 11, 1, 5, 4);
+        rect(ctx, color, 3, 12);
+        ctx.globalCompositeOperation = 'source-over';
+        break;
+    case 'puzzles':
+        rect(ctx, color, 1, 1, 6, 6);
+        rect(ctx, color, 9, 1, 6, 6);
+        rect(ctx, color, 1, 9, 6, 6);
+        rect(ctx, color, 9, 9, 6, 6);
+        break;
+    case 'previous':
+    case 'forward':
+        ctx.save();
+        if (name === 'previous') {
+            ctx.translate(16, 0);
+            ctx.scale(-1, 1);
+        }
+        line_draw(ctx, color, 5, 2, 10, 7, 3);
+        line_draw(ctx, color, 10, 7, 5, 12, 3);
+        ctx.restore();
+        break;
+    case 'sound':
+        rect(ctx, color, 1, 6, 3, 5);
+        for (let i = 0; i < 4; ++i) {
+            rect(ctx, color, 4 + i, 5 - i, 1, 7 + 2*i);
+        }
+        if (GAME.sound) {
+            for (const x of [9, 12]) {
+                const height = (x === 9) ? 1 : 3;
+                rect(ctx, color, x + 1, 8 - height, 2, height*2 + 1);
+                rect(ctx, color, x, 6 - height, 2, 2);
+                rect(ctx, color, x, 9 + height, 2, 2);
+            }
+        }
+        else {
+            line_draw(ctx, color, 9, 5, 13, 10, 2);
+            line_draw(ctx, color, 9, 10, 13, 5, 2);
+        }
+        break;
+    case 'play':
+        for (let i = 0; i < 10; ++i) {
+            const inset = Math.ceil(i*0.6);
+            rect(ctx, color, 3 + i, 1 + inset, 1, 12 - inset*2);
+        }
+        break;
+    case 'stop':
+        rect(ctx, color, 2, 2, 10, 10);
+        break;
+    case 'close':
+        line_draw(ctx, color, 2, 2, 12, 12, 2);
+        line_draw(ctx, color, 12, 2, 2, 12, 2);
+        break;
+    case 'help':
+        disc(ctx, color, 8, 8, 7);
+        ctx.globalCompositeOperation = 'destination-out';
+        disc(ctx, color, 8, 8, 6);
+        ctx.globalCompositeOperation = 'source-over';
+        bitmap_draw(ctx, ['.####.', '##..##', '....##', '...##.', '..##..', '......', '..##..', '..##..'], {'#': color}, 5, 4);
+        break;
+    case 'hint':
+        disc(ctx, color, 8, 6, 4);
+        rect(ctx, color, 6, 9, 5, 3);
+        rect(ctx, color, 6, 13, 5);
+        rect(ctx, color, 7, 14, 3);
+        rect(ctx, color, 0, 6, 2);
+        rect(ctx, color, 14, 6, 2);
+        rect(ctx, color, 2, 1, 2, 2);
+        rect(ctx, color, 13, 1, 2, 2);
+        rect(ctx, '#fff3c4', 6, 4, 2, 2);
+        break;
+    case 'undo':
+        line_draw(ctx, color, 5, 2, 1, 6, 2);
+        line_draw(ctx, color, 1, 6, 5, 10, 2);
+        rect(ctx, color, 3, 6, 9, 2);
+        rect(ctx, color, 11, 7, 3, 2);
+        rect(ctx, color, 13, 9, 2, 4);
+        rect(ctx, color, 12, 13, 2);
+        break;
+    case 'reset':
+        disc(ctx, color, 8, 8, 6);
+        ctx.globalCompositeOperation = 'destination-out';
+        disc(ctx, color, 8, 8, 4);
+        rect(ctx, color, 0, 3, 7, 6);
+        ctx.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 6; ++i) {
+            rect(ctx, color, 2, i + 1, i + 1, 1);
+        }
+        break;
+    }
+}
+
+function logo_draw()
+{
+    const canvas = document.getElementById('logo');
+    const ctx = canvas.getContext('2d');
+    const type = {
+        P: ['11110', '11001', '11001', '11110', '11000', '11000', '11000'],
+        I: ['111', '010', '010', '010', '010', '010', '111'],
+        E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
+        W: ['1100011', '1100011', '1101011', '1101011', '1101011', '1111111', '0110110'],
+        O: ['011110', '110011', '110011', '110011', '110011', '110011', '011110'],
+        D: ['11110', '110011', '110011', '110011', '110011', '110011', '11110'],
+    };
+    canvas.width = 129;
+    canvas.height = 23;
+    bitmap_draw(ctx, [
+        '..........kk..........',
+        '.........krrk.........',
+        '.........kyrrk........',
+        '........kyyorrk.......',
+        '.......kyyorrrk.......',
+        '......kyyoorrrok..k...',
+        '.....kyyoooyorrokkok..',
+        '....kyyooyyyorrokoork.',
+        '..kkyooyyyyooyrooorrk.',
+        '..kyooyyyyooyyroorrrk.',
+        '.kyooyywwyooyyoorrrok.',
+        '.kyoyywwwyyyyyoorrrrk.',
+        '.koyywwwwwwyyyoorrrrk.',
+        '.koyywwwwwwwyyyorrrrk.',
+        '.kroywwwwwwwyyyorrrk..',
+        '..kroywwwwwwyyorrrrk..',
+        '..kkroywwwwyyoorrrk...',
+        '...kkrooyyyyoorrkk....',
+        '.....kkroooorrkk......',
+        '.......kkkkkkk........',
+    ], {k: '#2a1a36', r: '#ce3c38', o: '#ff7430', y: '#ffb634', w: '#fff2aa'}, 0, 1);
+    for (const layer of [0, 1, 2]) {
+        let x = 26;
+        for (const letter of 'PIPEWOOD') {
+            const rows = type[letter];
+            for (let i = 0; i < rows.length; ++i) {
+                for (let j = 0; j < rows[i].length; ++j) {
+                    if (rows[i][j] === '0') {
+                        continue;
+                    }
+                    const y = 4 + i*2;
+                    if (layer === 0) {
+                        rect(ctx, '#15162c', x + 2*j - 1, y - 1, 4, 6);
+                    }
+                    else if (layer === 1) {
+                        rect(ctx, '#a8542c', x + 2*j, y + 2, 2, 2);
+                    }
+                    else {
+                        const color = (x < 70) ? ['#fff7d1', '#ffebb6', '#e8c38c'] : ['#ffe597', '#ffc354', '#f8993e'];
+                        rect(ctx, color[Math.floor(i/3)], x + 2*j, y, 2, 2);
+                    }
+                }
+            }
+            x += (rows[0].length + 1)*2;
+        }
+    }
+}
+
+function example_draw()
+{
+    const ctx = document.getElementById('example').getContext('2d');
+    const sample = ['....o..', '.┌─R┴┐.', '.B←──┘.'];
+    ctx.clearRect(0, 0, 252, 108);
+    for (let i = 0; i < sample.length; ++i) {
+        for (let j = 0; j < sample[i].length; ++j) {
+            const tile = tile_from_symbol(sample[i][j]);
+            if (tile) {
+                part_draw(ctx, tile, j*TILE + 18, i*TILE + 18);
+            }
+        }
+    }
+}
+
+function part_draw(ctx, tile, x, y, view = null)
+{
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (tile.kind === 'erase') {
+        eraser_draw(ctx);
+        ctx.restore();
+        return;
+    }
+    const hot = view && view.warm;
+    const on = view && view.on;
+    if (hot) {
+        glow(ctx, '#ff883c94', 0, 0, 32);
+    }
+    const shape = tile.ports.join('');
+    let sprite = PIPE_SPRITES.get(shape);
+    if (!sprite) {
+        sprite = make_canvas(TILE, TILE);
+        const pipe = sprite.getContext('2d');
+        pipe.translate(TILE/2, TILE/2);
+        pipe_draw(pipe, tile.ports);
+        PIPE_SPRITES.set(shape, sprite);
+    }
+    ctx.drawImage(sprite, -TILE/2, -TILE/2);
+    if (view) {
+        for (const stream of view.streams) {
+            stream_draw(ctx, stream);
+        }
+    }
+    switch (tile.kind) {
+    case 'valve':
+        valve_draw(ctx, tile);
+        break;
+    case 'check':
+        check_draw(ctx, tile, view);
+        break;
+    case 'radiator':
+        radiator_draw(ctx, hot);
+        break;
+    case 'tank':
+        tank_draw(ctx, tile, view);
+        break;
+    case 'boiler':
+        boiler_draw(ctx, tile, on);
+        break;
+    }
+    if (tile.locked && !view) {
+        const corner = (tile.kind === 'boiler') ? -14 : -13;
+        rect(ctx, '#31243a', corner - 2, -15, 6, 6);
+        rect(ctx, '#d4aa76', corner - 1, -14, 4, 4);
+        rect(ctx, '#765248', corner, -13, 2, 2);
+    }
+    ctx.restore();
+}
+
+function pipe_draw(ctx, ports)
+{
+    // All sides share each layer so elbows and tees have a continuous bore.
+    const layers = [
+        [8, '#191728'], [6, '#763f35'], [5, '#c66b38'], [4, '#f09a53'], [3, '#f9bd76'],
+    ];
+    for (const [radius, color] of layers) {
+        disc(ctx, color, 0, 0, radius);
+        for (const side of ports) {
+            const x = (side === WEST) ? -18 : (side === EAST) ? 0 : -radius;
+            const y = (side === NORTH) ? -18 : (side === SOUTH) ? 0 : -radius;
+            const width = DX[side] ? 18 : 2*radius + 1;
+            const height = DY[side] ? 18 : 2*radius + 1;
+            rect(ctx, color, x, y, width, height);
+        }
+    }
+    for (const side of ports) {
+        if (DX[side]) {
+            const x = (side === WEST) ? -18 : 0;
+            rect(ctx, '#ffe0a3', x, -4, 18, 2);
+            rect(ctx, '#af512b', x, 4, 18, 2);
+            rect(ctx, '#eb8b47', x, 2, 18, 2);
+        }
+        else {
+            const y = (side === NORTH) ? -18 : 0;
+            rect(ctx, '#ffe0a3', -4, y, 2, 18);
+            rect(ctx, '#af512b', 4, y, 2, 18);
+            rect(ctx, '#eb8b47', 2, y, 2, 18);
+        }
+    }
+    const joint = (ports.length === 3) || ((ports.length === 2) && (Math.abs(ports[0] - ports[1]) !== 2));
+    if (joint) {
+        disc(ctx, '#d9783d', 0, 0, 6);
+        disc(ctx, '#f9ae63', -1, -1, 5);
+        rect(ctx, '#ffe6ab', -4, -4, 4, 2);
+        rect(ctx, '#fff2c9', -4, -3, 2, 2);
+    }
+    for (const side of ports) {
+        ctx.save();
+        ctx.rotate(side*Math.PI/2);
+        rect(ctx, COLORS.outline, 13, -10, 5, 20);
+        rect(ctx, '#9a5943', 14, -8, 3, 16);
+        rect(ctx, '#ec994f', 14, -7, 3, 12);
+        rect(ctx, '#ffdb91', 14, -7, 3, 5);
+        rect(ctx, '#fff4cf', 14, -6, 3, 2);
+        rect(ctx, '#c36b38', 14, 2, 3, 3);
+        rect(ctx, '#55303a', 17, -8, 1, 16);
+        ctx.restore();
+    }
+}
+
+function stream_draw(ctx, stream)
+{
+    const length = Math.ceil(18*stream.fill);
+    if (!length) {
+        return;
+    }
+    const x = stream.inward ? 18 - length : 0;
+    ctx.save();
+    ctx.rotate(stream.side*Math.PI/2);
+    rect(ctx, '#3d2939', x, -5, length, 10);
+    rect(ctx, stream.color, x, -4, length, 8);
+    rect(ctx, '#fffbca55', x, -4, length, 2);
+    if ((x === 0) && (length > 3)) {
+        disc(ctx, stream.color, 0, 0, 4);
+    }
+    if (stream.moving) {
+        const position = stream.inward ? 17 - stream.offset : stream.offset;
+        if ((position >= x) && (position < x + length)) {
+            const dir = stream.inward ? -1 : 1;
+            rect(ctx, '#fff6ce80', position - dir*2, -1, -dir*4, 2);
+            rect(ctx, '#fffde3', position - 1, -1, 3, 2);
+            rect(ctx, '#fffbd4', position - dir*2, -2, dir*2);
+            rect(ctx, '#fffbd4', position - dir*2, 1, dir*2);
+            rect(ctx, '#fffbd4', position - dir*3, -3, dir*2);
+            rect(ctx, '#fffbd4', position - dir*3, 2, dir*2);
+        }
+    }
+    ctx.restore();
+}
+
+function valve_draw(ctx, tile)
+{
+    const closed = tile.closed;
+    disc(ctx, '#25192a', 0, 0, 12);
+    disc(ctx, '#852936', 0, 0, 10);
+    disc(ctx, '#fe5144', 0, -1, 10);
+    disc(ctx, '#4f2531', 0, 0, 7);
+    disc(ctx, '#1a2339', 0, 0, 6);
+    rect(ctx, '#ffb175', -5, -9, 8, 2);
+    rect(ctx, '#ff9174', -9, -5, 2, 4);
+    if (closed) {
+        line_draw(ctx, '#ff6c54', -6, -6, 4, 4, 3);
+        line_draw(ctx, '#ff6c54', -6, 4, 4, -6, 3);
+    }
+    else {
+        ctx.save();
+        ctx.rotate(tile.turn*Math.PI/2);
+        rect(ctx, '#73ebc0', -7, -2, 14, 4);
+        rect(ctx, '#379b88', -1, -7, 2, 14);
+        disc(ctx, '#ffe7af', 0, 0, 3);
+        rect(ctx, '#75504b', -1, -1, 3, 2);
+        ctx.restore();
+    }
+    rect(ctx, '#211d31', -4, 9, 9, 6);
+    rect(ctx, closed ? '#ff604d' : '#4be7a4', -3, 10, 7, 3);
+}
+
+function check_draw(ctx, tile, view)
+{
+    ctx.save();
+    ctx.rotate(tile.turn*Math.PI/2);
+    rect(ctx, COLORS.outline, -11, -11, 22, 22);
+    rect(ctx, '#a0663a', -9, -9, 18, 18);
+    rect(ctx, '#ffcb68', -9, -9, 18, 15);
+    rect(ctx, '#fff0b4', -8, -9, 16, 2);
+    rect(ctx, '#22374a', -8, -7, 16, 14);
+    const color = view?.blocked ? '#ff785f' : '#7affe0';
+    rect(ctx, color, -6, -2, 11, 4);
+    line_draw(ctx, color, 0, -5, 4, -1, 2);
+    line_draw(ctx, color, 0, 3, 4, -1, 2);
+    rect(ctx, color, 5, -1, 2, 2);
+    ctx.restore();
+}
+
+function radiator_draw(ctx, hot)
+{
+    const edge = hot ? '#8a3732' : '#586682';
+    const center = hot ? '#ff9955' : '#d8e3e6';
+    const shine = hot ? '#ffeb85' : '#fff6e3';
+    const low = hot ? '#e95430' : '#8d9fb7';
+    rect(ctx, COLORS.outline, -15, -10, 30, 21);
+    rect(ctx, edge, -14, -8, 28, 16);
+    for (const x of [-11, 8]) {
+        rect(ctx, COLORS.outline, x, 10, 5, 6);
+        rect(ctx, edge, x + 1, 11, 2, 4);
+    }
+    for (let i = 0; i < 5; ++i) {
+        const x = -14 + i*6;
+        rect(ctx, COLORS.outline, x, -13, 6, 26);
+        rect(ctx, COLORS.outline, x - 1, -11, 8, 22);
+        rect(ctx, low, x, -11, 5, 22);
+        rect(ctx, center, x, -10, 4, 18);
+        rect(ctx, shine, x, -10, 2, 16);
+        rect(ctx, shine, x + 1, -11, 3, 2);
+        rect(ctx, edge, x, 9, 5, 2);
+    }
+    if (hot && !REDUCED.matches) {
+        for (let i = 0; i < 3; ++i) {
+            const time = (GAME.clock*1.25 + i*0.33) % 1;
+            const x = -10 + 10*i + Math.sin(8*time)*2;
+            ctx.save();
+            ctx.globalAlpha *= 1 - time;
+            rect(ctx, '#ffdb74', x, -15 - time*14, 2, 4);
+            rect(ctx, '#ffb254', x + 1, -13 - time*14, 2, 3);
+            ctx.restore();
+        }
+    }
+}
+
+function tank_draw(ctx, tile, view)
+{
+    ctx.save();
+    ctx.rotate(tile.turn*Math.PI/2);
+    rect(ctx, COLORS.outline, -8, 7, 16, 8);
+    rect(ctx, '#bc8e55', -6, 8, 12, 5);
+    rect(ctx, '#ffe79b', -4, 10, 4, 3);
+    for (const [y, width, color] of [
+        [-16, 12, COLORS.outline], [-14, 20, COLORS.outline], [-11, 24, COLORS.outline],
+        [-7, 28, COLORS.outline], [-14, 10, '#ff9c7e'], [-12, 18, '#fb5f59'],
+        [-10, 22, '#e5424d'], [-6, 24, '#c32f4a'],
+    ]) {
+        rect(ctx, color, -width/2, y, width, (y < -8) ? -y + 6 : 13);
+    }
+    rect(ctx, COLORS.outline, -10, 6, 20, 4);
+    rect(ctx, COLORS.outline, -7, 9, 14, 3);
+    rect(ctx, '#a42643', -10, 4, 20, 4);
+    rect(ctx, '#eb414b', -10, -8, 17, 14);
+    rect(ctx, '#ff7260', -8, -10, 11, 6);
+    rect(ctx, '#ffd8af', -7, -10, 6, 2);
+    rect(ctx, '#ffad86', -9, -8, 2, 3);
+    rect(ctx, '#392339', -14, -2, 28, 6);
+    rect(ctx, '#8d9cb2', -13, -1, 26, 4);
+    rect(ctx, '#e1edee', -11, -1, 18, 2);
+    rect(ctx, '#211d32', -5, -4, 10, 9);
+    rect(ctx, '#37455f', -3, -2, 6, 5);
+    const fill = view?.filled ? 5 : 2;
+    rect(ctx, COLORS.ice, -3, 3 - fill, 6, fill);
+    ctx.restore();
+}
+
+function boiler_draw(ctx, tile, on)
+{
+    rect(ctx, '#161729', -14, -14, 28, 29);
+    rect(ctx, '#161729', -16, -12, 32, 24);
+    rect(ctx, '#1c1b2c', -14, 12, 7, 5);
+    rect(ctx, '#1c1b2c', 7, 12, 7, 5);
+    rect(ctx, '#77869a', -14, -11, 28, 22);
+    rect(ctx, '#dbdcd2', -12, -12, 24, 24);
+    rect(ctx, '#fff4d7', -12, -11, 24, 3);
+    rect(ctx, '#4c5972', -12, 0, 24, 12);
+    rect(ctx, '#18192d', -11, -3, 22, 15);
+    rect(ctx, on ? '#cc3d2b' : '#482936', -9, -1, 18, 11);
+    disc(ctx, '#46364a', -5, -8, 4);
+    disc(ctx, '#fff0cf', -5, -8, 3);
+    line_draw(ctx, '#bd3a31', -5, -8, on ? -3 : -7, -10);
+    rect(ctx, '#2a2438', 2, -10, 8, 5);
+    rect(ctx, on ? '#69ffc7' : '#ff9f48', 3, -9, 3, 3);
+    rect(ctx, '#7c766d', 7, -9, 2, 3);
+    const flicker = (on && !REDUCED.matches) ? Math.round(Math.sin(14*GAME.clock)) : 0;
+    bitmap_draw(ctx, [
+        '.....r....', '....ryr...', '....ryr..r', 'r..ryyrr.r', 'r.ryyyryyr',
+        'rrywwyyyr.', 'rywwwwyyr.', 'rywwwwyyr.', '.rywwyyr..', '..ryyyr...',
+    ], {r: '#ff6932', y: '#ffc736', w: '#fff4a6'}, -5, flicker);
+    ctx.save();
+    ctx.rotate(tile.turn*Math.PI/2);
+    rect(ctx, COLORS.outline, -8, -18, 16, 6);
+    rect(ctx, '#f14d36', -7, -18, 14, 5);
+    rect(ctx, '#ffa369', -5, -18, 3, 5);
+    rect(ctx, COLORS.outline, 12, -8, 6, 16);
+    rect(ctx, '#2e9be7', 13, -7, 5, 14);
+    rect(ctx, '#9feaff', 13, -5, 5, 3);
+    ctx.restore();
+}
+
+function eraser_draw(ctx)
+{
+    ctx.save();
+    ctx.rotate(-Math.PI/4);
+    rect(ctx, COLORS.outline, -15, -9, 30, 18);
+    rect(ctx, COLORS.outline, -13, -11, 26, 22);
+    rect(ctx, '#ba535f', -13, -8, 25, 16);
+    rect(ctx, '#ff8d89', -12, -9, 23, 14);
+    rect(ctx, '#ffd6b4', -11, -8, 18, 3);
+    rect(ctx, COLORS.outline, -3, -10, 16, 20);
+    rect(ctx, '#4474a2', -1, -9, 13, 17);
+    rect(ctx, '#72bfe1', 0, -8, 12, 13);
+    rect(ctx, '#dff4fc', 0, -7, 12, 2);
+    ctx.restore();
+}
+
+function house_draw(ctx, floors)
+{
+    const random = make_random(155 + GAME.level);
+    const base = HOUSE.height - 25;
+    const dark = '#211a30';
+    rect(ctx, '#221d36', 17, TOP - 10, WIDTH - 34, base - TOP + 26);
+    rect(ctx, '#372039', 20, TOP - 10, WIDTH - 40, base - TOP + 24);
+    for (let i = 0; i < floors; ++i) {
+        const top = TOP + i*(3*TILE + BEAM);
+        room_draw(ctx, top, floors - i - 1, random);
+        for (const x of [20, WIDTH - 30]) {
+            rect(ctx, dark, x - 2, top - 2, 14, 112);
+            rect(ctx, '#6b3530', x, top, 10, 108);
+            rect(ctx, '#a55733', x + 1, top, 6, 108);
+            rect(ctx, '#d07c45', x + 1, top, 2, 108);
+            for (let y = 0; y < 18; ++y) {
+                rect(ctx, '#834231', x + random(3, 6), top + random(0, 100), 1, random(3, 7));
+            }
+            for (const y of [top + 4, top + 94]) {
+                rect(ctx, '#292035', x - 2, y, 14, 9);
+                rect(ctx, '#4b4251', x - 1, y + 1, 12, 6);
+                rect(ctx, '#958285', x - 1, y + 1, 12, 2);
+                rect(ctx, '#e19b56', x + 3, y + 4, 3, 2);
+            }
+        }
+        beam_draw(ctx, top + 108, random);
+    }
+    for (let x = 24; x < WIDTH - 44; x += 18) {
+        const y = base + 9;
+        rect(ctx, '#777387', x, y, 16, 5);
+        rect(ctx, '#464560', x, y + 1, random(5, 15), 4);
+        rect(ctx, '#302940', x + 15, y, 1, 5);
+    }
+    for (let x = 4; x < WIDTH - 6; x += 3) {
+        const snow = Math.round(2*Math.sin(x/15)) + random(-1, 0) + ((x < 48) || (x > WIDTH - 48) ? 5 : 0);
+        const top = base + 14 - snow;
+        rect(ctx, '#7293d0', x, top, 3, Math.max(0, base + 18 - top));
+        rect(ctx, '#a2c6f2', x, top, 3, 3);
+        rect(ctx, '#e1f2ff', x, top, 3, 1);
+    }
+    ctx.save();
+    ctx.translate(0, TOP - 68);
+    roof_draw(ctx, random);
+    ctx.restore();
+}
+
+function beam_draw(ctx, top, random)
+{
+    rect(ctx, '#1d1729', 15, top, WIDTH - 30, 8);
+    rect(ctx, '#7d3d2c', 16, top + 1, WIDTH - 32, 5);
+    rect(ctx, '#df9051', 17, top + 1, WIDTH - 34, 2);
+    rect(ctx, '#af5935', 17, top + 3, WIDTH - 34, 2);
+    for (let x = 30; x < WIDTH - 48; x += random(15, 35)) {
+        rect(ctx, '#834033', x, top + 4, random(3, 18));
+        rect(ctx, '#f5ae69', x + 2, top + 1, random(4, 13));
+    }
+    for (const x of [20, 48, WIDTH - 56, WIDTH - 28]) {
+        rect(ctx, '#211b2c', x, top, 8, 8);
+        rect(ctx, '#726074', x + 1, top + 1, 6, 5);
+        rect(ctx, '#eab172', x + 3, top + 2, 2, 2);
+    }
+}
+
+function room_draw(ctx, top, floor, random)
+{
+    const light = GAME.light;
+    const plaster = light ? ['#635361', '#586275', '#4a6373'] : ['#3f3e56', '#344963', '#42405a'];
+    const shade = ctx.createLinearGradient(0, top, 0, top + 108);
+    shade.addColorStop(0, '#1f233978');
+    shade.addColorStop(0.3, '#463e5500');
+    shade.addColorStop(0.9, '#2f273b20');
+    shade.addColorStop(1, '#120d2166');
+    rect(ctx, plaster[floor], 30, top, WIDTH - 60, 108);
+    if (floor === 0) {
+        for (let i = 0; i < 14; ++i) {
+            for (let x = 30 + 10*(i % 2); x < WIDTH - 49; x += 20) {
+                const y = top + 8*i;
+                rect(ctx, '#151d341c', x, y, 19, 7);
+                rect(ctx, '#d6b29b11', x + 1, y + 1, 17);
+                if (random(0, 4) === 1) {
+                    rect(ctx, '#b4a3a91a', x + 1, y + 1, 17, 5);
+                }
+            }
+        }
+    }
+    else {
+        for (let x = 31; x < WIDTH - 36; x += 6) {
+            rect(ctx, '#d9e7ed08', x, top, 2, 108);
+            rect(ctx, '#12172c15', x + 3, top, 1, 108);
+        }
+        for (let x = 36; x < WIDTH - 30; x += 18) {
+            for (let y = 10; y <= 77; y += 18) {
+                rect(ctx, '#95c7c316', x - 2, top + y, 5, 1);
+                rect(ctx, '#95c7c316', x, top + y - 2, 1, 5);
+            }
+        }
+    }
+    rect(ctx, '#1816263d', 30, top + 82, WIDTH - 60, 26);
+    for (let x = 32; x < WIDTH - 32; x += 12) {
+        rect(ctx, '#100e202b', x, top + 85, 1, 23);
+        rect(ctx, '#c69d9322', x + 1, top + 85, 1, 23);
+    }
+    rect(ctx, '#c4927b44', 30, top + 81, WIDTH - 60, 2);
+    rect(ctx, '#1a122e66', 30, top + 83, WIDTH - 60, 2);
+    rect(ctx, shade, 30, top, WIDTH - 60, 108);
+    rect(ctx, '#21192d99', 30, top + 104, WIDTH - 60, 4);
+    rect(ctx, '#b96f4b99', 30, top + 104, WIDTH - 60, 1);
+    for (const x of [LEFT - 8, WIDTH - LEFT]) {
+        rect(ctx, '#120f2399', x, top, 8, 108);
+        rect(ctx, '#754238', x + 1, top, 6, 108);
+        rect(ctx, '#a56443', x + 2, top, 2, 108);
+    }
+    for (const x of [LEFT + 18, WIDTH - LEFT - 18]) {
+        window_draw(ctx, x, top + 48, floor);
+    }
+    for (const x of [40, WIDTH - 40]) {
+        lamp_draw(ctx, x, top + 22);
+    }
+    if (floor === 0) {
+        logs_draw(ctx, 32, top + 106, 2);
+        shelf_draw(ctx, WIDTH - 57, top + 54, random);
+        plant_draw(ctx, WIDTH - 42, top + 106);
+    }
+    else {
+        plant_draw(ctx, 41, top + 106);
+        shelf_draw(ctx, 30, top + 58, random);
+        shelf_draw(ctx, WIDTH - 57, top + 85, random);
+        shelf_draw(ctx, WIDTH - 57, top + 103, random);
+    }
+    for (let col = 0; col < COLS; ++col) {
+        for (let row = 0; row < 3; ++row) {
+            const x = LEFT + TILE*col;
+            const y = top + TILE*row;
+            rect(ctx, '#111a3224', x, y, TILE, TILE);
+            rect(ctx, '#1920387a', x, y, TILE, 1);
+            rect(ctx, '#1920387a', x, y, 1, TILE);
+            rect(ctx, '#b4d2f31f', x + 1, y + 1, TILE - 1, 1);
+            rect(ctx, '#b4d2f31f', x + 1, y + 1, 1, TILE - 1);
+            if ((col > 0) && (row > 0)) {
+                rect(ctx, '#abd6f14d', x - 1, y - 1, 3, 3);
+            }
+            rect(ctx, '#baddff38', x + TILE/2 - 1, y + TILE/2 - 1, 2, 2);
+        }
+    }
+}
+
+function window_draw(ctx, cx, cy, floor)
+{
+    const blue = GAME.light ? '#72badc' : '#40549a';
+    const blue2 = GAME.light ? '#bbdef0' : '#7184c7';
+    const curtain = floor ? '#944654' : '#547075';
+    const trim = floor ? '#cc6c64' : '#749995';
+    const border = '#261f34';
+    ctx.save();
+    ctx.translate(cx, cy);
+    rect(ctx, border, -15, -22, 30, 46);
+    rect(ctx, '#824536', -13, -20, 26, 42);
+    rect(ctx, '#201f39', -12, -18, 24, 39);
+    rect(ctx, blue, -10, -17, 20, 35);
+    rect(ctx, blue2, -10, -3, 20, 21);
+    for (let x = -10; x < 10; ++x) {
+        const height = Math.floor(8 + 3*Math.sin((x + 2)/4));
+        rect(ctx, '#d3dff3', x, height, 1, 18 - height);
+    }
+    rect(ctx, '#d6edff', -7, -12, 2, 2);
+    rect(ctx, '#d6edff', 5, -6);
+    rect(ctx, '#d6edff', -4, 2);
+    rect(ctx, '#291f32', -1, -18, 3, 37);
+    rect(ctx, '#291f32', -11, -1, 22, 3);
+    rect(ctx, '#ae7050', -1, -18, 1, 37);
+    rect(ctx, '#ae7050', -11, -1, 22, 1);
+    for (const sign of [-1, 1]) {
+        ctx.save();
+        ctx.scale(sign, 1);
+        for (let y = -18; y <= 16; ++y) {
+            const width = 4 + Math.floor(Math.abs(y - 4)/4);
+            rect(ctx, curtain, 16 - width, y, width, 1);
+            rect(ctx, trim, 16 - width, y, 2, 1);
+        }
+        rect(ctx, '#e6af61', 11, 3, 5, 2);
+        ctx.restore();
+    }
+    rect(ctx, border, -17, -22, 34, 5);
+    rect(ctx, '#c4764a', -16, -21, 32, 2);
+    rect(ctx, '#f8b660', -17, -22, 3, 4);
+    rect(ctx, '#f8b660', 14, -22, 3, 4);
+    rect(ctx, border, -17, 19, 34, 7);
+    rect(ctx, '#b7684b', -16, 20, 32, 4);
+    rect(ctx, '#daa077', -16, 20, 32, 1);
+    ctx.restore();
+}
+
+function room_light_draw(ctx)
+{
+    rect(ctx, '#ff883735', 31, 0, WIDTH - 62, 108);
+    for (const x of [LEFT + 18, WIDTH - LEFT - 18]) {
+        glow(ctx, '#ff9c4260', x, 48, 65);
+        for (const dx of [-9, 2]) {
+            for (const y of [32, 50]) {
+                rect(ctx, '#fb9b47', x + dx, y, 7, 15);
+                rect(ctx, '#ffe594', x + dx, y, 7, 12);
+                rect(ctx, '#fff7b9', x + dx + 1, y, 4, 5);
+            }
+        }
+        glow(ctx, '#ffd36a61', x, 48, 30);
+    }
+}
+
+function attic_draw(ctx, age)
+{
+    const peek = REDUCED.matches ? 1 : Math.min(1, age*2.5);
+    const y = TOP - 34 + Math.round((1 - peek)*12);
+    const blink = (age % 4.3) > 4.12;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(WIDTH/2, TOP - 32, 12, 0, Math.PI*2);
+    ctx.clip();
+    bitmap_draw(ctx, [
+        '.kk..........kk.', '.kak........kak.', '.krrkkkkkkkkrrk.', '.kraaarrarraark.',
+        '.kaarraaraaraak.', 'kaaaraaaaaaaaaak', 'kaaaaaaaaaaaaaak', 'kaaeeaaaaaaeeaak',
+        'kaakkaaaaaakkaak', 'kraaaawwwwhaaark', '.krawwwkkwwwaak.', '..kkawwwwwwakk..',
+        '..kaakkkkkkkaak.', '.kwwaarkkrrawwk.', '.kkkkkkkkkkkkkk.',
+    ], {k: '#402033', r: '#bd4d2b', a: '#f38634', w: '#fff0b1', h: '#ffc482', e: blink ? '#f38634' : '#221b2b'}, WIDTH/2 - 8, y - 4);
+    ctx.restore();
+}
+
+function lamp_draw(ctx, cx, cy, hanging = true)
+{
+    ctx.save();
+    ctx.translate(cx, cy);
+    glow(ctx, '#f1833577', 0, 0, 50);
+    if (hanging) {
+        rect(ctx, '#2b1b31', -1, -22, 3, 16);
+        rect(ctx, '#cc8140', 0, -21, 1, 14);
+    }
+    rect(ctx, '#2a1b28', -5, -8, 11, 16);
+    rect(ctx, '#3b2531', -7, -6, 15, 3);
+    rect(ctx, '#ffd481', -4, -5, 9, 11);
+    rect(ctx, '#ffac44', -3, -4, 7, 9);
+    rect(ctx, '#fff7a9', -2, -4, 5, 8);
+    rect(ctx, '#b96c34', -5, 7, 11, 2);
+    glow(ctx, '#ffb03f94', 0, 1, 23);
+    rect(ctx, '#fff9bb', -1, -3, 3, 7);
+    ctx.restore();
+}
+
+function shelf_draw(ctx, x, y, random)
+{
+    const books = ['#984d44', '#c6814f', '#4d8484', '#bb6960', '#91a765'];
+    rect(ctx, '#241a2c', x, y, 27, 5);
+    rect(ctx, '#ce7647', x + 1, y, 25, 2);
+    for (let i = 0; i < 5; ++i) {
+        const height = random(7, 13);
+        rect(ctx, '#261c2c', x + 1 + i*5, y - height - 1, 5, height + 1);
+        rect(ctx, books[random(0, 4)], x + 2 + i*5, y - height, 4, height);
+        rect(ctx, '#f2ba72', x + 2 + i*5, y - 3, 3);
+    }
+}
+
+function plant_draw(ctx, x, y)
+{
+    bitmap_draw(ctx, [
+        '.....aa..aaa.', '..aa.ba.abba.', '..aba.baaba..', '...abcabcca.a', 'aa..bcacc.aba',
+        'abaabcacabba.', '.abccccabca..', '..abcaccca...', '....bccca....', '.....cc......',
+        '..kkkkkkkkk..', '..kyyyyrrrk..', '..krrrrrrrk..', '...kyrrrsk...', '...kyrrrsk...',
+        '...krrrssk...', '....ksssk....', '....kkkkk....',
+    ], {a: '#93b958', b: '#549658', c: '#315952', k: '#301f31', y: '#ed9656', r: '#c5603b', s: '#7b3f3e'}, x - 13, y - 36, 2);
+}
+
+function logs_draw(ctx, x, y, count)
+{
+    for (let i = 0; i < 3; ++i) {
+        for (let j = 0; j < count - (i % 2); ++j) {
+            const cx = x + j*11 + 5 + (i % 2)*5;
+            const cy = y - i*9 - 5;
+            rect(ctx, '#382130', cx - 4, cy - 7, 12, 11);
+            rect(ctx, '#98512e', cx - 3, cy - 6, 10, 8);
+            disc(ctx, '#352035', cx, cy, 5);
+            disc(ctx, '#d89050', cx, cy, 4);
+            disc(ctx, '#894333', cx, cy, 2);
+            rect(ctx, '#fbc381', cx, cy);
+        }
+    }
+}
+
+function roof_draw(ctx, random)
+{
+    const center = WIDTH/2;
+    const dark = '#201c32';
+    const sky = GAME.light ? '#bce5ff' : '#a9cdf9';
+    const frost = GAME.light ? '#f8fcff' : '#e4f6ff';
+    const shadow = GAME.light ? '#749fcf' : '#617bc7';
+    const tiles = GAME.light ? ['#945155', '#b05845', '#ce7051'] : ['#55364a', '#823e4b', '#a24b4d'];
+    const chimney = 108;
+
+    rect(ctx, dark, chimney - 12, 7, 25, 39);
+    rect(ctx, '#a95445', chimney - 10, 8, 21, 35);
+    for (let i = 0; i < 6; ++i) {
+        const y = 10 + i*5;
+        rect(ctx, '#6e3741', chimney - 10, y, 21);
+        rect(ctx, '#6e3741', chimney - 3 - i % 2*6, y, 1, 5);
+        rect(ctx, '#d07859', chimney - 9 + i % 2*6, y + 1, 6, 1);
+        rect(ctx, '#733244', chimney + 5, y, 6, 5);
+    }
+    rect(ctx, dark, chimney - 15, 4, 31, 9);
+    rect(ctx, '#a15448', chimney - 13, 6, 27, 5);
+    rect(ctx, '#cf7151', chimney - 13, 7, 21, 2);
+    rect(ctx, shadow, chimney - 16, 3, 33, 4);
+    rect(ctx, frost, chimney - 15, 2, 31, 3);
+    rect(ctx, frost, chimney - 11, 1, 19, 2);
+    rect(ctx, sky, chimney + 9, 4, 3, 5);
+    rect(ctx, sky, chimney - 12, 5, 2, 3);
+
+    rect(ctx, dark, 8, 51, WIDTH - 16, 13);
+    rect(ctx, '#663139', 10, 52, WIDTH - 20, 10);
+    rect(ctx, '#be6043', 10, 54, WIDTH - 20, 5);
+    rect(ctx, dark, 16, 63, WIDTH - 32, 5);
+    rect(ctx, '#8a4d38', 18, 63, WIDTH - 36, 3);
+    for (let y = 17; y <= 54; ++y) {
+        const left = Math.round(8 + (54 - y)*1.4);
+        rect(ctx, dark, left - 3, y, WIDTH - 2*left + 6, 3);
+        rect(ctx, tiles[0], left, y, WIDTH - 2*left, 1);
+        const row = Math.floor((y - 17)/8);
+        for (let x = 2 + (row % 2)*8; x < WIDTH; x += 17) {
+            const inset = Math.floor((y - 17) % 8/4);
+            const start = Math.max(left, x + inset);
+            const right = Math.min(WIDTH - left, x + 16 - inset);
+            if ((start < right) && ((y - 17) % 8 !== 7)) {
+                rect(ctx, tiles[((y - 17) % 8 === 0) ? 2 : 1], start, y, right - start);
+            }
+        }
+    }
+    for (let x = 7; x < WIDTH - 7; x += 3) {
+        const top = 17 + Math.max(0, Math.floor((52 - Math.min(x, WIDTH - x))/1.35));
+        const drift = Math.round(4*Math.sin(x/21) + 2*Math.cos(x/7));
+        const depth = 10 + Math.max(0, drift) + random(0, 2);
+        const y = top + Math.floor(Math.sin(x/12)*1.5);
+        rect(ctx, dark, x, y - 2, 3, depth + 3);
+        rect(ctx, shadow, x, y, 4, depth);
+        rect(ctx, sky, x, y, 4, depth - 3);
+        rect(ctx, frost, x, y, 4, depth - 6);
+        if (random(0, 7) === 0) {
+            rect(ctx, shadow, x, y + depth - 1, 2, random(2, 6));
+        }
+    }
+    for (let x = 6; x < WIDTH - 7; ++x) {
+        const top = 50 + Math.round(Math.cos(x/13)*1.2 + Math.sin(x/8));
+        const depth = Math.round(7 + Math.cos(x/6));
+        rect(ctx, dark, x, top + 1, 1, depth + 2);
+        rect(ctx, shadow, x, top, 1, depth);
+        rect(ctx, sky, x, top, 1, depth - 2);
+        rect(ctx, frost, x, top, 1, depth - 4);
+    }
+    for (let x = 8; x < WIDTH - 4; x += random(6, 25)) {
+        const size = random(3, 10);
+        rect(ctx, '#819dd7', x, 55, 3, size - 2);
+        rect(ctx, '#d1ebff', x, 54, 1, size);
+    }
+    for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(center, 0);
+        ctx.scale(side, 1);
+        for (let i = 0; i <= 76; ++i) {
+            const y = Math.round(6 + i*0.62);
+            rect(ctx, dark, i, y, 1, 58 - y);
+            rect(ctx, '#67323b', i, y + 3, 1, 56 - y);
+            for (let j = y - y % 6 + 6; j < 58; j += 6) {
+                rect(ctx, '#8e4a38', i, j, 1, 4);
+                rect(ctx, '#bd6942', i, j, 1, 1);
+            }
+        }
+        for (let i = 0; i < 84; ++i) {
+            const y = Math.round(i*0.61);
+            rect(ctx, dark, i, y, 1, 14);
+            rect(ctx, '#a9573b', i, y + 4, 1, 8);
+            rect(ctx, '#f1934d', i, y + 5, 1, 4);
+            rect(ctx, shadow, i, y + 1, 1, 6);
+            rect(ctx, sky, i, y + 1, 1, 4);
+            rect(ctx, frost, i, y + 1, 1, 3);
+        }
+        ctx.restore();
+    }
+    for (const x of [center - 45, center + 39]) {
+        rect(ctx, dark, x, 38, 7, 21);
+        rect(ctx, '#ad5e40', x + 1, 39, 4, 20);
+    }
+    glow(ctx, '#ff904451', center, 36, 42);
+    disc(ctx, '#361e30', center, 36, 19);
+    disc(ctx, '#c87b43', center, 36, 17);
+    disc(ctx, '#faad52', center, 36, 15);
+    disc(ctx, '#472433', center, 36, 14);
+    disc(ctx, '#ffad49', center, 36, 12);
+    disc(ctx, '#ffe485', center, 34, 10);
+    rect(ctx, '#fff4b2', center - 5, 27, 4, 4);
+    rect(ctx, '#65312c', center - 1, 23, 3, 26);
+    rect(ctx, '#65312c', center - 13, 35, 26, 3);
+    glow(ctx, '#ffb63344', center, 36, 24);
+    for (let x = 29; x < WIDTH - 20; x += 26) {
+        const y = 61 + Math.round(Math.sin(x/26));
+        rect(ctx, '#312132', x - 2, y - 2, 6, 6);
+        rect(ctx, '#d1813b', x, y - 2, 2, 6);
+        rect(ctx, '#ffc652', x - 1, y, 4, 4);
+        glow(ctx, '#ff983c9a', x, y + 1, 11);
+        rect(ctx, '#fff6b5', x, y, 2, 3);
+    }
+}
+
+function board_draw(ctx)
+{
+    const stroke = GAME.stroke;
+    const tiles = stroke?.preview || tiles_of_house();
+    const run = GAME.run;
+    const selected = (GAME.cursor >= 0) ? GAME.cursor : GAME.hover;
+    const tool = GAME.drag ? GAME.drag.kind : GAME.tool;
+    const hint = GAME.hint;
+    const gaps = LEVELS[GAME.level].gaps;
+    const highlight = (GAME.level === 0) && !run;
+    if (run) {
+        for (const [floor, warmth] of run.warmth.entries()) {
+            if (warmth) {
+                ctx.globalAlpha = warmth;
+                ctx.drawImage(ROOM_LIGHT, 0, TOP + floor*(3*TILE + BEAM));
+            }
+        }
+        ctx.globalAlpha = 1;
+        if (run.won) {
+            attic_draw(ctx, GAME.clock - run.finished);
+        }
+    }
+    for (let i = COLS*3; i < tiles.length; i += COLS*3) {
+        for (let col = 0; col < COLS; ++col) {
+            const index = i + col;
+            if (tiles[index]?.ports.includes(NORTH) && tile_match(tiles, index, NORTH)) {
+                const x = tile_x(index);
+                const y = tile_y(index) - TILE/2 - BEAM;
+                rect(ctx, COLORS.outline, x - 8, y, 17, BEAM);
+                rect(ctx, '#b5683d', x - 6, y, 13, BEAM);
+                rect(ctx, '#e99653', x - 4, y, 8, BEAM);
+                rect(ctx, '#ffcb86', x - 4, y, 3, BEAM);
+                if (run) {
+                    const pipe = run.views[index].streams.find(v => v.side === NORTH);
+                    if (pipe?.fill > 0) {
+                        rect(ctx, pipe.color, x - 4, y, 8, BEAM);
+                    }
+                }
+            }
+        }
+    }
+
+    for (const [index, tile] of tiles.entries()) {
+        const x = tile_x(index);
+        const y = tile_y(index);
+        const is_suggested = hint?.index === index;
+        const is_gap = highlight && gaps.includes(index) && !tile;
+        const is_focus = (selected === index) && (!stroke || !stroke.preview);
+        if (is_suggested || is_gap) {
+            square_draw(ctx, x, y, COLORS.gold, true);
+        }
+        const replacing = GAME.drag && is_focus && !tile?.locked;
+        if (tile && !replacing) {
+            const view = run ? run.views[index] : null;
+            const age = GAME.pop?.index === index ? GAME.clock - GAME.pop.time : 1;
+            if ((age < 0.16) && !REDUCED.matches) {
+                const scale = 1 + 0.1*Math.sin(age*20);
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                part_draw(ctx, tile, 0, 0, view);
+                ctx.restore();
+            }
+            else {
+                part_draw(ctx, tile, x, y, view);
+            }
+            if (view?.blocked) {
+                square_draw(ctx, x, y, '#ff8264', false);
+            }
+        }
+        if (is_focus && (!run || (tile?.kind === 'valve') || (GAME.cursor >= 0))) {
+            const color = (tool === 'erase') && !run ? '#ff876e' : '#aef8ff';
+            square_draw(ctx, x, y, color, false);
+            if ((!tile || replacing) && !run && (tool !== 'erase')) {
+                const preview = tile_fitted(tiles, index, tool);
+                ctx.save();
+                ctx.globalAlpha = 0.68;
+                part_draw(ctx, preview, x, y);
+                ctx.restore();
+            }
+        }
+        else if (!tile && (is_gap || is_suggested)) {
+            rect(ctx, '#41273b', x - 3, y - 9, 6, 18);
+            rect(ctx, '#41273b', x - 9, y - 3, 18, 6);
+            rect(ctx, '#ffe094', x - 2, y - 7, 4, 14);
+            rect(ctx, '#ffe094', x - 7, y - 2, 14, 4);
+        }
+    }
+    if (run) {
+        effects_draw(ctx, run);
+    }
+}
+
+function square_draw(ctx, x, y, color, pulse)
+{
+    ctx.save();
+    ctx.globalAlpha = (pulse && !REDUCED.matches) ? 0.18 + 0.09*Math.sin(GAME.clock*4) : 0.16;
+    rect(ctx, color, x - 16, y - 16, 32, 32);
+    ctx.globalAlpha = 1;
+    for (const dx of [-1, 1]) {
+        for (const dy of [-1, 1]) {
+            rect(ctx, color, x + dx*16, y + dy*16, -dx*10, -dy*2);
+            rect(ctx, color, x + dx*16, y + dy*16, -dx*2, -dy*10);
+        }
+    }
+    ctx.restore();
+}
+
+function landscape_draw(ctx, width, height, ground)
+{
+    const light = GAME.light;
+    const random = make_random(470 + GAME.level*37);
+    const middle = width/2;
+    const sky_height = Math.round(ground*0.63);
+    const sky = ctx.createLinearGradient(0, 0, 0, sky_height);
+    sky.addColorStop(0, light ? '#428dcb' : '#13244d');
+    sky.addColorStop(0.48, light ? '#7ec0ee' : '#354e96');
+    sky.addColorStop(0.8, light ? '#f2c8b5' : '#9a77b8');
+    sky.addColorStop(1, light ? '#ffdb9e' : '#f9a583');
+    rect(ctx, sky, 0, 0, width, height);
+    const celestial_x = Math.round(width*0.895);
+    const celestial_y = (width < 590) ? Math.min(72, Math.max(24, ground - HOUSE.height + 32)) : Math.round(ground*0.16);
+    if (!light) {
+        for (let i = 0; i < width/3; ++i) {
+            const x = random(0, width);
+            const y = random(2, sky_height - 20);
+            const color = ['#8bb9ed', '#bcbfec', '#e1edff', '#7f92ca'][i % 4];
+            if (i % 11 === 0) {
+                rect(ctx, color, x - 2, y, 5);
+                rect(ctx, color, x, y - 2, 1, 5);
+                glow(ctx, '#c6d8ff66', x, y, 6);
+            }
+            rect(ctx, color, x, y);
+        }
+    }
+    glow(ctx, light ? '#ffe57588' : '#74b2ff44', celestial_x, celestial_y, 95);
+    glow(ctx, light ? '#fff5aa99' : '#ceeeff66', celestial_x, celestial_y, 42);
+    disc(ctx, light ? '#ffe8a0' : '#c5e4fa', celestial_x, celestial_y, 20);
+    disc(ctx, light ? '#fffae1' : '#fff6ce', celestial_x - 1, celestial_y - 1, 19);
+    if (!light) {
+        for (const [x, y, radius] of [[-11, -4, 4], [-3, -12, 2], [7, 5, 3], [3, 10, 2], [10, -7, 2]]) {
+            disc(ctx, '#f0eac9', celestial_x + x, celestial_y + y, radius);
+        }
+    }
+    for (let i = 0; i < width/50; ++i) {
+        const x = random(0, width);
+        const y = random(30, sky_height - 45);
+        const color = light ? '#ffe6dc66' : '#aba1de30';
+        const length = random(18, 100);
+        rect(ctx, color, x - length/2, y, length, 2);
+        rect(ctx, color, x - length/3, y - 3, length/2, 3);
+        rect(ctx, color, x - length/5, y - 5, length/5, 2);
+        rect(ctx, color, x - length/2 + 3, y + 4, length/4, 1);
+    }
+    mountain_draw(ctx, width, sky_height + 12, random, true);
+    mountain_draw(ctx, width, sky_height + 44, random, false);
+    for (let layer = 0; layer < 3; ++layer) {
+        const trees = light ? ['#7f9fc9', '#50739a', '#3a577b'] : ['#4e5e9c', '#354675', '#253558'];
+        const snow = light ? ['#bedaff', '#c7e3ff', '#ddf2ff'] : ['#8d9fd8', '#9fb2e1', '#bad4f9'];
+        const horizon = sky_height + 24 + layer*26;
+        for (let x = 0; x < width; ++x) {
+            const y = Math.round(horizon + Math.sin(x/63 + layer)*9);
+            rect(ctx, snow[layer], x, y, 1, height - y);
+        }
+        for (let x = 0; x < width; x += random(2, 9)) {
+            const y = Math.round(horizon + Math.sin(x/63 + layer)*9);
+            const size = random(8 + layer*2, 28 + layer*10);
+            pine_small(ctx, x, y, size, trees[layer], random);
+        }
+    }
+
+    const field = ctx.createLinearGradient(0, sky_height + 84, 0, height);
+    field.addColorStop(0, light ? '#e9f7ff' : '#bedcff');
+    field.addColorStop(0.35, light ? '#abcbea' : '#769edc');
+    field.addColorStop(1, light ? '#79aad8' : '#344d8c');
+    rect(ctx, field, 0, sky_height + 84, width, height - sky_height - 84);
+    for (let i = 0; i < width*0.6; ++i) {
+        const x = random(0, width);
+        const y = random(sky_height + 86, height);
+        const color = (i % 2) ? '#e9faff40' : '#3845862b';
+        rect(ctx, color, x, y, random(2, 20), random(1, 2));
+    }
+
+    for (const side of [-1, 1]) {
+        const eave = Math.round(middle + side*(WIDTH/2 - 20));
+        const space = Math.max(62, (width - WIDTH)/2 + 20);
+        const cabin = Math.round(eave + side*space*0.35);
+        const line = sky_height + 94;
+        cabin_draw(ctx, cabin, line);
+        if (space > 180) {
+            cabin_draw(ctx, cabin + side*87, line - 13);
+        }
+        for (let x = eave + side*15; (x > -20) && (x < width + 20); x += side*random(46, 91)) {
+            if (Math.abs(x - cabin) > 24) {
+                pine_draw(ctx, x, line + 5, random(64, 113), random);
+            }
+        }
+        pine_draw(ctx, eave, ground + 3, random(120, 175), random);
+        pine_draw(ctx, Math.round(middle + side*(middle - 15)), ground + 12, random(138, 190), random);
+    }
+    for (let x = -4; x <= width + 10; x += random(30, 70)) {
+        const y = ground + random(6, 13);
+        rect(ctx, '#5167aa55', x, y, random(25, 62), 2);
+        rect(ctx, '#dcf0ff66', x - 4, y + 2, random(14, 28), 2);
+    }
+    for (const side of [-1, 1]) {
+        const post = Math.round(middle + side*(WIDTH/2 + 14));
+        if ((post > 0) && (post < width)) {
+            fence_draw(ctx, post, ground + 3, side, width);
+            if (side === 1) {
+                snowman_draw(ctx, post + 38, ground + 11);
+            }
+            else {
+                logs_draw(ctx, post - 67, ground + 10, 4);
+            }
+        }
+    }
+    for (let x = -12; x < width + 14; x += random(37, 82)) {
+        const size = random(68, 128);
+        const edge = Math.abs(x - middle) - WIDTH/2;
+        if (edge > 78) {
+            pine_draw(ctx, x, height + random(1, 25), size, random);
+        }
+    }
+    const yard = Math.round(STAGE.clientHeight/GAME.scale) - ground;
+    if ((yard > 58) && (width < 550)) {
+        const line = ground + Math.round(yard*0.78);
+        const right = width - 78;
+        pine_draw(ctx, 16, line, Math.min(120, yard), random);
+        pine_draw(ctx, width - 10, line, Math.min(95, yard), random);
+        fence_draw(ctx, 78, line, -1, width);
+        fence_draw(ctx, right, line, 1, width);
+        snowman_draw(ctx, right - 26, line + 7);
+        logs_draw(ctx, 93, line + 7, 3);
+        for (let i = 0; i < 11; ++i) {
+            const x = middle + Math.sin(i*0.56)*21 + (i % 2)*10;
+            const y = ground + 17 + i*yard/13;
+            rect(ctx, '#5575b255', x, y, 6, 4);
+            rect(ctx, '#e0f5ff66', x, y + 4, 6);
+        }
+    }
+
+    GAME.snow = [];
+    for (let i = 0; i < Math.floor(width*height/1400); ++i) {
+        const size = random(1, 8) === 1 ? 2 : 1;
+        GAME.snow.push({x: random(0, width), y: random(0, height), speed: random(6, 22)*size, size});
+    }
+}
+
+function mountain_draw(ctx, width, base, random, far)
+{
+    const light = GAME.light;
+    const east = light ? ['#99a5d0', '#6e89b6'] : ['#706bab', '#4a5d9f'];
+    const west = light ? ['#6d88b4', '#55739e'] : ['#4c5691', '#384981'];
+    const snow = light ? ['#ffe9dd', '#e2eef7'] : ['#d3c7ea', '#acbde6'];
+    const shade = light ? ['#afc5e7', '#a0bfe0'] : ['#968dc7', '#8296ce'];
+    const layer = far ? 0 : 1;
+    const peaks = [];
+    for (let x = random(-50, 8); x < width + 200; x += random(95, 180)) {
+        const height = random(far ? 62 : 73, far ? 116 : 138);
+        peaks.push({x, height, slope: random(76, 125)/100});
+    }
+    for (const peak of peaks) {
+        let rough = 0;
+        for (let dx = -170; dx <= 170; ++dx) {
+            rough = rough*0.84 + random(-2, 2);
+            const dy = Math.floor(Math.abs(dx)*peak.slope + rough + 3*Math.sin(dx/4));
+            const y = base - peak.height + dy;
+            if (y > base) {
+                continue;
+            }
+            const x = peak.x + dx;
+            const ridge = Math.floor(Math.sin(dx/10)*9 + Math.sin(dx/2)*3 + rough);
+            const cap = Math.min(base - y, Math.max(0, Math.round(peak.height*0.46 - dy + ridge)));
+            rect(ctx, dx > 0 ? east[layer] : west[layer], x, y, 1, base - y + 3);
+            if (cap > 0) {
+                rect(ctx, dx > 0 ? snow[layer] : shade[layer], x, y, 1, cap);
+                const line = Math.floor(Math.abs(dx)*1.6 + 4*Math.sin(dx/5));
+                if ((line > 2) && (line < cap)) {
+                    rect(ctx, dx > 0 ? shade[layer] : west[layer], x, y + line, 1, cap - line);
+                }
+            }
+        }
+    }
+}
+
+function pine_small(ctx, x, y, size, color, random)
+{
+    rect(ctx, color, x, y - size, 2, size);
+    for (let i = 3; i < size; i += 2) {
+        const radius = Math.max(1, Math.floor(i/4) + random(-1, 1));
+        rect(ctx, color, x - radius, y - size + i, radius*2 + 1, 2);
+    }
+}
+
+function pine_draw(ctx, x, y, size, random)
+{
+    const light = GAME.light;
+    const ink = light ? '#163857' : '#122142';
+    const mid = light ? '#275878' : '#1b3855';
+    const pine = light ? '#307783' : '#295173';
+    const snow = light ? '#e1f7ff' : '#c2defe';
+    const blue = light ? '#9bbfe6' : '#7196d9';
+    const dim = light ? '#6f94c9' : '#445fa4';
+    const radius = Math.round(size*0.26);
+    rect(ctx, '#182a6533', x - radius, y, radius*2, 3);
+    rect(ctx, '#192642', x - 4, y - size + 7, 9, size - 6);
+    rect(ctx, '#673d42', x - 2, y - 23, 4, 23);
+    for (let layer = 5; layer >= 0; --layer) {
+        const extent = Math.floor(radius*(0.28 + layer*0.14));
+        const top = Math.round(y - size + layer*size*0.119);
+        for (let dx = -extent; dx <= extent; dx += 2) {
+            const slope = Math.abs(dx)/extent;
+            const edge = Math.round(slope*extent*(layer === 0 ? 1.9 : 1.02));
+            const notch = Math.sin(Math.abs(dx)*0.7 + layer)*1.8 + random(-2, 2);
+            const height = Math.floor(extent*(1.34 - slope*0.96) + notch);
+            const start = Math.round(top + edge + notch*0.55);
+            const cap = Math.max(2, Math.round(height*0.36));
+            rect(ctx, ink, x + dx, start, 2, height + 3);
+            rect(ctx, (dx > 0) ? pine : mid, x + dx, start + 1, 2, height - 1);
+            rect(ctx, dim, x + dx, start - 1, 2, cap + 4);
+            rect(ctx, blue, x + dx, start - 2, 2, cap + 2);
+            rect(ctx, (dx > -extent/3) ? snow : blue, x + dx, start - 2, 2, Math.max(1, cap - 1));
+        }
+    }
+}
+
+function cabin_draw(ctx, x, y)
+{
+    rect(ctx, '#283158', x - 22, y - 24, 44, 26);
+    rect(ctx, '#754751', x - 20, y - 23, 40, 24);
+    rect(ctx, '#3d3554', x + 9, y - 42, 6, 20);
+    rect(ctx, '#c4d6fa', x + 9, y - 42, 7, 2);
+    for (let dx = -26; dx <= 26; ++dx) {
+        const top = y - 42 + Math.floor(Math.abs(dx)*0.65);
+        rect(ctx, '#2b284e', x + dx, top, 1, y - 18 - top);
+        rect(ctx, '#7a8bc2', x + dx, top, 1, 6);
+        rect(ctx, '#ddeaff', x + dx, top, 1, 3);
+    }
+    rect(ctx, '#38253a', x - 4, y - 15, 8, 16);
+    for (const dx of [-13, 13]) {
+        rect(ctx, '#f88b42', x + dx - 4, y - 15, 8, 10);
+        rect(ctx, '#ffdc83', x + dx - 3, y - 14, 6, 8);
+        rect(ctx, '#ae5839', x + dx, y - 15, 1, 10);
+        rect(ctx, '#ae5839', x + dx - 4, y - 11, 8, 1);
+        glow(ctx, '#ff9f5288', x + dx, y - 10, 14);
+    }
+    rect(ctx, '#d0e3ff', x - 25, y, 50, 3);
+}
+
+function fence_draw(ctx, post, base, side, width)
+{
+    const end = (side < 0) ? -5 : width + 5;
+    for (const y of [base - 8, base - 20]) {
+        rect(ctx, '#272645', post, y, end - post, 7);
+        rect(ctx, '#805059', post, y + 1, end - post, 4);
+        rect(ctx, '#d6edff', post, y - 2, end - post, 3);
+    }
+    for (let x = post; (x > -10) && (x < width + 10); x += side*36) {
+        rect(ctx, '#24253e', x - 4, base - 27, 9, 29);
+        rect(ctx, '#834956', x - 3, base - 26, 6, 27);
+        rect(ctx, '#ce8366', x - 3, base - 25, 2, 25);
+        rect(ctx, '#c7e2ff', x - 5, base - 28, 11, 4);
+        rect(ctx, '#ebf7ff', x - 3, base - 29, 8, 2);
+    }
+    rect(ctx, '#292540', post - 3, base - 49, 7, 23);
+    rect(ctx, '#ae6455', post - 2, base - 46, 3, 20);
+    lamp_draw(ctx, post, base - 48, false);
+    rect(ctx, '#292540', post - 8, base - 58, 17, 6);
+    rect(ctx, '#a3c3f2', post - 9, base - 59, 19, 4);
+    rect(ctx, '#edf6ff', post - 7, base - 61, 15, 4);
+}
+
+function snowman_draw(ctx, x, y)
+{
+    rect(ctx, '#4c639c66', x - 15, y, 35, 3);
+    line_draw(ctx, '#603852', x - 18, y - 27, x + 17, y - 12, 2);
+    for (const [offset, radius] of [[12, 13], [31, 10]]) {
+        disc(ctx, '#465693', x, y - offset, radius + 1);
+        disc(ctx, '#9bbcea', x, y - offset, radius);
+        disc(ctx, '#dfedff', x - 2, y - offset - 2, radius - 2);
+    }
+    rect(ctx, '#ae354e', x - 10, y - 24, 21, 5);
+    rect(ctx, '#fa6358', x - 9, y - 24, 18, 2);
+    rect(ctx, '#db3e51', x + 4, y - 21, 4, 11);
+    for (const dy of [9, 15]) {
+        rect(ctx, '#243050', x - 2, y - dy, 3, 3);
+    }
+    rect(ctx, '#222541', x - 7, y - 34, 2, 3);
+    rect(ctx, '#222541', x + 1, y - 34, 2, 3);
+    rect(ctx, '#f97834', x - 12, y - 30, 11, 3);
+    rect(ctx, '#fdaa45', x - 14, y - 29, 9, 1);
+    rect(ctx, '#232543', x - 12, y - 42, 25, 5);
+    rect(ctx, '#212442', x - 8, y - 52, 16, 12);
+    rect(ctx, '#bb5559', x - 8, y - 45, 16, 3);
+    rect(ctx, '#e8f5ff', x - 8, y - 53, 16, 3);
+}
+
+function snow_draw(ctx)
+{
+    const time = REDUCED.matches ? 0 : GAME.clock;
+    for (const flake of GAME.snow) {
+        const x = (flake.x + time*4 + Math.sin(flake.y + time*0.8)*6 + WORLD.width) % WORLD.width;
+        const y = (flake.y + time*flake.speed) % WORLD.height;
+        rect(ctx, (flake.size === 2) ? '#f5fbffe0' : '#d8eaff9e', x, y, flake.size, flake.size);
+    }
+}
+
+function system_solve(tiles)
+{
+    // Split the boiler into a high-pressure outlet and a zero-pressure inlet.
+    // An open end drains to a separate sink, so a leak cannot complete a loop.
+    const source = tiles.findIndex(v => v?.kind === 'boiler');
+    if (source < 0) {
+        return {valid: false, issue: -1, reason: 'Place a boiler to begin.'};
+    }
+    const inlet = tiles.length;
+    const drain = inlet + 1;
+    const links = [];
+    const gaps = [];
+    const closed = [];
+    const ports = Array.from({length: drain + 1}, () => []);
+    const nodes = {source, inlet, drain, links, ports};
+    for (const [index, tile] of tiles.entries()) {
+        if (!tile) {
+            continue;
+        }
+        if (tile.closed) {
+            closed.push(index);
+        }
+        for (const side of tile.ports) {
+            const joined = tile_match(tiles, index, side);
+            const neighbor = joined ? tile_adjacent(index, side) : -1;
+            if (joined && (neighbor < index)) {
+                continue;
+            }
+            const other = tiles[neighbor];
+            const opposite = (side + 2) % 4;
+            const a = ((index === source) && (side === tile.ports[1])) ? inlet : index;
+            let b = joined ? neighbor : drain;
+            if (joined && (neighbor === source) && (opposite === other.ports[1])) {
+                b = inlet;
+            }
+            if (!joined) {
+                gaps.push({index, side});
+            }
+
+            const open = !tile.closed && !other?.closed;
+            const forward = open && (a !== inlet) && (b !== source)
+                && valve_passes(tile, side) && valve_passes(other, side);
+            const backward = open && (a !== source) && (b !== inlet) && (b !== drain)
+                && valve_passes(tile, opposite) && valve_passes(other, opposite);
+            const resistance = (tile_resistance(tile) + tile_resistance(other))/2;
+            const link = {a, b, side, forward, backward, resistance, active: true, flow: 0};
+            links.push(link);
+            ports[a].push({link, other: b, allowed: forward, direction: 1});
+            ports[b].push({link, other: a, allowed: backward, direction: -1});
+        }
+    }
+
+    const reach = water_reach(nodes);
+    const pressure = pressure_solve(nodes, reach);
+    const routes = water_routes(tiles, nodes, pressure);
+    const model = {
+        source,
+        inlet,
+        gaps,
+        closed,
+        streams: routes.streams,
+        times: routes.times,
+        heat: routes.heat,
+        sprays: routes.sprays,
+        blocks: routes.blocks,
+        finish: routes.finish,
+        valid: false,
+        issue: -1,
+        reason: '',
+    };
+    system_check(model, tiles, reach);
+    return model;
+}
+
+function valve_passes(tile, direction)
+{
+    return (tile?.kind !== 'check') || (tile.turn === direction);
+}
+
+function tile_resistance(tile)
+{
+    switch (tile?.kind) {
+    case 'radiator':
+        return 2.5;
+    case 'valve':
+    case 'check':
+        return 1.6;
+    case 'bend':
+        return 1.2;
+    default:
+        return 1;
+    }
+}
+
+function water_reach(nodes)
+{
+    const out = new Set([nodes.source]);
+    for (const index of out) {
+        for (const port of nodes.ports[index]) {
+            if (port.allowed) {
+                out.add(port.other);
+            }
+        }
+    }
+    return out;
+}
+
+function pressure_solve(nodes, reach)
+{
+    // Flow conservation at each junction gives a small symmetric linear system.
+    // Zero net flow means a pressurized dead end, even if it touches a hot tee.
+    const out = new Float64Array(nodes.ports.length);
+    out[nodes.source] = 1;
+    if (!reach.has(nodes.inlet) && !reach.has(nodes.drain)) {
+        for (const index of reach) {
+            out[index] = 1;
+        }
+        return out;
+    }
+
+    const unknown = Array.from(reach).filter(v => (v < nodes.inlet) && (v !== nodes.source));
+    const position = new Map(unknown.map((index, row) => [index, row]));
+    const count = unknown.length;
+    const connected = nodes.links.filter(v => (v.forward || v.backward) && reach.has(v.a) && reach.has(v.b));
+    const directed = connected.filter(v => !v.forward || !v.backward);
+
+    // Re-solve when a one-way valve would carry reverse flow. The tiny residual
+    // conductance only anchors isolated volumes and is below the flow cutoff.
+    for (let pass = 0; pass <= directed.length + 1; ++pass) {
+        const matrix = Array.from({length: count}, () => new Float64Array(count + 1));
+        for (const link of connected) {
+            const row = position.get(link.a);
+            const column = position.get(link.b);
+            const conductance = (link.active ? 1 : 1e-10)/link.resistance;
+            if (row !== undefined) {
+                matrix[row][row] += conductance;
+                if (column !== undefined) {
+                    matrix[row][column] -= conductance;
+                }
+                else {
+                    matrix[row][count] += conductance*out[link.b];
+                }
+            }
+            if (column !== undefined) {
+                matrix[column][column] += conductance;
+                if (row !== undefined) {
+                    matrix[column][row] -= conductance;
+                }
+                else {
+                    matrix[column][count] += conductance*out[link.a];
+                }
+            }
+        }
+        pressure_eliminate(matrix, unknown, out);
+        let changed = false;
+        for (const link of directed) {
+            const difference = out[link.a] - out[link.b];
+            if (Math.abs(difference) > 1e-8) {
+                const active = (difference > 0) ? link.forward : link.backward;
+                if (active !== link.active) {
+                    link.active = active;
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) {
+            break;
+        }
+    }
+    for (const link of connected) {
+        const flow = (out[link.a] - out[link.b])/link.resistance;
+        if (((flow > 1e-7) && link.forward) || ((flow < -1e-7) && link.backward)) {
+            link.flow = flow;
+        }
+    }
+    return out;
+}
+
+function pressure_eliminate(matrix, unknown, pressure)
+{
+    const count = matrix.length;
+    for (let i = 0; i < count; ++i) {
+        for (let j = i + 1; j < count; ++j) {
+            if (!matrix[j][i]) {
+                continue;
+            }
+            const factor = matrix[j][i]/matrix[i][i];
+            for (let k = i; k <= count; ++k) {
+                matrix[j][k] -= matrix[i][k]*factor;
+            }
+        }
+    }
+    for (let i = count - 1; i >= 0; --i) {
+        let value = matrix[i][count];
+        for (let j = i + 1; j < count; ++j) {
+            value -= matrix[i][j]*pressure[unknown[j]];
+        }
+        pressure[unknown[i]] = value/matrix[i][i];
+    }
+}
+
+function water_routes(tiles, nodes, pressure)
+{
+    const {source, inlet, drain, links, ports} = nodes;
+    const times = Array(ports.length).fill(Infinity);
+    const heat = Array(tiles.length).fill(Infinity);
+    const streams = Array.from(tiles, () => []);
+    const sprays = [];
+    const blocks = [];
+    const queue = [source];
+    times[source] = 0;
+    for (const index of queue) {
+        for (const port of ports[index]) {
+            const next = port.other;
+            if (port.allowed && (port.direction*port.link.flow >= 0) && !Number.isFinite(times[next])) {
+                times[next] = times[index] + 1;
+                queue.push(next);
+            }
+        }
+    }
+
+    // Positive flow always runs downhill in pressure. Trace only routes that
+    // actually reach the blue inlet, then mix heat where streams rejoin.
+    const ordered = queue.slice().sort((a, b) => pressure[a] - pressure[b]);
+    const remaining = Array(ports.length).fill(-1);
+    const temperature = Array(ports.length).fill(1);
+    remaining[inlet] = 0;
+    for (const index of ordered) {
+        for (const port of ports[index]) {
+            if ((port.direction*port.link.flow > 0) && (remaining[port.other] >= 0)) {
+                remaining[index] = Math.max(remaining[index], remaining[port.other]);
+            }
+        }
+        if ((remaining[index] >= 0) && (tiles[index]?.kind === 'radiator')) {
+            heat[index] = times[index] + 0.8;
+            ++remaining[index];
+        }
+    }
+    for (const index of ordered.reverse()) {
+        let volume = 0;
+        let energy = 0;
+        for (const port of ports[index]) {
+            const flow = -port.direction*port.link.flow;
+            if (flow > 0) {
+                volume += flow;
+                energy += flow*temperature[port.other];
+            }
+        }
+        if (volume) {
+            temperature[index] = energy/volume;
+        }
+        if (Number.isFinite(heat[index])) {
+            temperature[index] *= (remaining[index] - 1)/remaining[index];
+        }
+    }
+
+    let finish = 0;
+    for (const link of links) {
+        const forward = link.flow ? (link.flow > 0) : (times[link.a] <= times[link.b]);
+        const start = forward ? link.a : link.b;
+        const end = forward ? link.b : link.a;
+        const side = forward ? link.side : (link.side + 2) % 4;
+        if (!Number.isFinite(times[start]) || (start >= inlet)) {
+            continue;
+        }
+        const allowed = forward ? link.forward : link.backward;
+        const moving = Boolean(link.flow);
+        const blocked = !allowed && (end < inlet) && !Number.isFinite(times[end]);
+        if (!allowed && !blocked) {
+            continue;
+        }
+        const color = water_color(temperature[start]);
+        const time = times[start];
+        const speed = Math.min(1.6, 0.58 + Math.abs(link.flow)*13);
+        const distance = (end === drain) ? 0.5 : 1;
+        finish = Math.max(finish, time + distance);
+        streams[start].push({side, inward: false, time, moving, color, speed, fill: 0, offset: 0});
+        if (end === drain) {
+            sprays.push({index: start, side, time: time + 0.5});
+            continue;
+        }
+        const target = (end === inlet) ? source : end;
+        streams[target].push({side: (side + 2) % 4, inward: true, time: time + 0.5, moving, color, speed, fill: 0, offset: 0});
+        if (blocked) {
+            blocks.push({index: target, time: time + 1});
+        }
+    }
+    return {streams, times, heat, sprays, blocks, finish};
+}
+
+function water_color(temperature)
+{
+    if (temperature > 0.94) {
+        return '#ff422d';
+    }
+    if (temperature > 0.57) {
+        return '#ff7021';
+    }
+    if (temperature > 0.12) {
+        return '#ffaf1e';
+    }
+    return '#179bff';
+}
+
+function system_check(model, tiles, reach)
+{
+    let tank = false;
+    let loose = -1;
+    let cold = -1;
+    let backwards = -1;
+
+    const floors = new Set();
+    for (const [index, tile] of tiles.entries()) {
+        if (!tile) {
+            continue;
+        }
+        if (!reach.has(index) && !tile.closed) {
+            loose = index;
+        }
+        if ((tile.kind === 'tank') && reach.has(index)) {
+            tank = true;
+        }
+        if (tile.kind === 'radiator') {
+            if (Number.isFinite(model.heat[index])) {
+                floors.add(Math.floor(index/(COLS*3)));
+            }
+            else {
+                cold = index;
+            }
+        }
+        if ((tile.kind === 'check') && !model.streams[index].some(v => v.moving)) {
+            backwards = index;
+        }
+    }
+    if (model.sprays.length) {
+        model.issue = model.sprays[0].index;
+        model.reason = 'Leak! Stop and connect the dripping end.';
+    }
+    else if (model.gaps.length) {
+        model.issue = model.gaps[0].index;
+        model.reason = 'Open joint. Stop and connect the marked pipe.';
+    }
+    else if (model.blocks.length) {
+        model.issue = model.blocks[0].index;
+        model.reason = tiles[model.issue].closed ? 'Tap the red valve to let water through.' : 'Stop and turn the one-way valve around.';
+    }
+    else if ((backwards >= 0) && (cold >= 0)) {
+        model.issue = backwards;
+        model.reason = 'Stop and turn the one-way valve around.';
+    }
+    else if (!reach.has(model.inlet)) {
+        model.issue = (backwards >= 0) ? backwards : model.source;
+        model.reason = (backwards >= 0) ? 'Turn the arrow to point with the flow.' : 'Route water back to the blue boiler inlet.';
+    }
+    else if (cold >= 0) {
+        model.issue = cold;
+        model.reason = 'The marked radiator needs water flowing through it.';
+    }
+    else if (loose >= 0) {
+        model.issue = loose;
+        model.reason = 'Connect the isolated parts to the main loop.';
+    }
+    else if (!tank) {
+        model.reason = 'Add a tee and connect an expansion tank.';
+    }
+    else if (floors.size < tiles.length/(COLS*3)) {
+        model.reason = 'Add a radiator to the unheated floor.';
+    }
+    else {
+        model.valid = true;
+    }
+}
+
+function click_start()
+{
+    stroke_cancel();
+    if (GAME.run) {
+        GAME.run = null;
+        GAME.message = '';
+        GAME.particles = [];
+        sound_play('stop');
+        refresh();
+        return;
+    }
+    if (!tiles_of_house().some(v => v?.kind === 'boiler')) {
+        return;
+    }
+    GAME.hint = null;
+    GAME.pop = null;
+    GAME.message = '';
+    sound_play('start');
+    system_begin();
+}
+
+function valve_toggle(index)
+{
+    const plan = plan_of_house();
+    const tile = plan.tiles[index];
+    const next = plan.tiles.slice();
+    next[index] = make_tile('valve', tile.turn, false, !tile.closed);
+    plan_record(plan, next);
+    sound_play('valve');
+    progress_save();
+    system_begin();
+}
+
+function system_begin()
+{
+    const old = GAME.run;
+    const tiles = tiles_of_house();
+    const model = system_solve(tiles);
+    const views = [];
+    let progress = old ? old.progress : 0;
+    for (const [index, tile] of tiles.entries()) {
+        const streams = model.streams[index];
+        if (tile && old) {
+            for (const stream of streams) {
+                const previous = old.views[index].streams.find(v => v.side === stream.side);
+                if (!previous || !previous.fill) {
+                    progress = Math.min(progress, stream.time);
+                }
+            }
+        }
+        views.push({streams, warm: false, filled: false, blocked: false, on: true});
+    }
+    GAME.particles = [];
+    GAME.run = {
+        model,
+        views,
+        progress,
+        warmth: old ? old.warmth.slice() : Array(floors_of_house()).fill(0),
+        warm: 0,
+        won: false,
+        alarm: false,
+        note: '',
+        finished: 0,
+    };
+    system_step(0);
+    refresh();
+}
+
+function system_step(elapsed)
+{
+    let warm = 0;
+
+    const run = GAME.run;
+    const model = run.model;
+    const progress = run.progress + elapsed/STEP_TIME;
+    const finished = progress >= model.finish + 0.45;
+    const won = finished && model.valid;
+    const leaking = model.sprays.some(v => progress >= v.time);
+    const alarm = !model.valid && (finished || leaking);
+    run.progress = progress;
+    const heating = Array(run.warmth.length).fill(false);
+    for (const [index, view] of run.views.entries()) {
+        view.warm = progress >= model.heat[index];
+        view.filled = progress >= model.times[index];
+        view.blocked = alarm && (model.issue === index);
+        if (view.warm) {
+            ++warm;
+            heating[Math.floor(index/(COLS*3))] = true;
+        }
+        for (const stream of view.streams) {
+            const amount = (progress - stream.time)*2;
+            stream.fill = Math.min(1, Math.max(0, amount));
+            const position = REDUCED.matches ? 8 : Math.floor(GAME.clock*54*stream.speed - stream.time*TILE);
+            stream.offset = (position % 42 + 42) % 42;
+        }
+    }
+    for (let i = 0; i < heating.length; ++i) {
+        const change = elapsed*(heating[i] ? 1.4 : -0.8);
+        run.warmth[i] = Math.min(1, Math.max(0, run.warmth[i] + change));
+    }
+    for (const block of model.blocks) {
+        if (progress >= block.time) {
+            run.views[block.index].blocked = true;
+        }
+    }
+    if (won && !run.won) {
+        run.finished = GAME.clock;
+        if (!GAME.completed.includes(GAME.level)) {
+            GAME.completed.push(GAME.level);
+            progress_save();
+        }
+        sparks_begin();
+        sound_play('warm');
+    }
+    const note = format_run_note(model, warm, won, alarm);
+    if ((note !== run.note) || (warm !== run.warm) || (won !== run.won)) {
+        run.warm = warm;
+        run.won = won;
+        run.alarm = alarm;
+        run.note = note;
+        refresh();
+    }
+}
+
+function format_run_note(model, warm, won, alarm)
+{
+    if (won) {
+        return (floors_of_house() === 2) ? 'Both floors are warm!' : 'All three floors are warm!';
+    }
+    if (alarm) {
+        return model.reason;
+    }
+    return warm ? 'Following the return flow…' : 'Filling the pipes…';
+}
+
+function sparks_begin()
+{
+    if (REDUCED.matches) {
+        return;
+    }
+    const random = make_random(314);
+    for (let i = 0; i < 48; ++i) {
+        const x = random(80, WIDTH - 80);
+        const y = (i % 2) ? 62 : BOARD.height - 30;
+        const vx = random(-52, 52);
+        const vy = random(-108, -35);
+        const color = ['#ffda6b', '#ff9461', '#fffac4', '#7dfce4'][i % 4];
+        GAME.particles.push({x, y, vx, vy, color});
+    }
+}
+
+function effects_draw(ctx, run)
+{
+    for (const spray of run.model.sprays) {
+        if (run.progress < spray.time) {
+            continue;
+        }
+        const x = tile_x(spray.index) + DX[spray.side]*17;
+        const y = tile_y(spray.index) + DY[spray.side]*17;
+        for (let i = 0; i < 6; ++i) {
+            const t = ((REDUCED.matches ? 0 : GAME.clock*1.9) + i/6) % 1;
+            const dx = (DX[spray.side]*28 + i*3 - 6)*t;
+            const dy = DY[spray.side]*29*t + 35*t*t - t*7;
+            disc(ctx, '#224573', x + dx, y + dy, 3);
+            disc(ctx, '#3ac5ff', x + dx, y + dy, 2);
+            rect(ctx, '#ccfcff', x + dx - 1, y + dy - 1, 2, 2);
+        }
+    }
+    if (!REDUCED.matches) {
+        for (let i = 0; i < 5; ++i) {
+            const t = (GAME.clock*0.63 + i/5) % 1;
+            const x = 108 + 23*t + 3*Math.sin(6*t);
+            const y = TOP - 67 - 28*t;
+            ctx.save();
+            ctx.globalAlpha = (1 - t)*0.55;
+            disc(ctx, '#d1e0f3', x, y, Math.round(3 + 6*t));
+            ctx.restore();
+        }
+    }
+    const age = GAME.clock - run.finished;
+    if (run.won && (age < 1.65)) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1.65 - age)*2);
+        for (const spark of GAME.particles) {
+            const x = spark.x + age*spark.vx;
+            const y = spark.y + age*spark.vy + 74*age**2;
+            rect(ctx, spark.color, x, y, 2, 3);
+            if (Math.sin(10*age + spark.x) > 0.6) {
+                rect(ctx, '#fff5bf', x - 2, y + 1, 6);
+                rect(ctx, '#fff5bf', x + 1, y - 2, 1, 6);
+            }
+        }
+        ctx.restore();
+    }
+}
+</script>
+</body>
+</html>
