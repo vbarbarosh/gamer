@@ -13,12 +13,22 @@ page = root / "out/index.html"
 assert ("Snow Rally "+version) in page.read_text()
 assert b"__rally" not in page.read_bytes()
 names = {"index.html":page, "README.md":root/"README.md"}
-for file in ["package.json","package-lock.json","build.js","README.md"]:
+for file in ["package.json","package-lock.json","build.js","README.md","img/cover.jpg","img/cover-dark.jpg"]:
     names["source/"+file] = root/file
 for directory in ["bin","src","lib","tests","docs"]:
     for file in sorted((root/directory).rglob("*")):
         if file.is_file() and not file.is_symlink() and not file.name.startswith("."):
             names["source/"+str(file.relative_to(root))] = file
+
+
+def contents(name, file):
+    data = file.read_bytes()
+    if name == "README.md":
+        # Both copies of the README share the screenshots under source/img.
+        return data.replace(b'="img/', b'="source/img/')
+    return data
+
+
 target.parent.mkdir(parents=True,exist_ok=True)
 temp = target.with_suffix(".pending")
 with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as output:
@@ -26,11 +36,11 @@ with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) 
         member = zipfile.ZipInfo("snow-rally/"+name,(2026,12,28,0,0,0))
         member.external_attr = (0o100755 if name.startswith("source/bin/") else 0o100644) << 16
         member.compress_type = zipfile.ZIP_DEFLATED
-        output.writestr(member,file.read_bytes(),compresslevel=9)
+        output.writestr(member,contents(name, file),compresslevel=9)
 with zipfile.ZipFile(temp) as archive:
     assert archive.testzip() is None
     assert len(archive.namelist()) == len(names)
     for name,file in names.items():
-        assert archive.read("snow-rally/"+name)==file.read_bytes()
+        assert archive.read("snow-rally/"+name)==contents(name, file)
 temp.replace(target)
 print(target,len(names),"files",target.stat().st_size,"bytes",hashlib.sha256(target.read_bytes()).hexdigest())

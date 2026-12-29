@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/cover-dark.jpg">
+  <img src="img/cover.jpg" width="100%" alt="A red rally car chases two rivals around a snowy bend on Pinewater at 123 km/h.">
+</picture>
+
 # Snow Rally 1.0.1
 
 Open **index.html** in a browser with WebGL 2 and graphics acceleration. The game runs offline. Its cars, courses, fonts, snow, weather and sounds are in that one file.
